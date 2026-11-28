@@ -6,7 +6,7 @@ ENV NPM_CONFIG_STRICT_ALLOW_SCRIPTS=true
 
 COPY cedar-build-manifest.json /usr/local/share/cedar-build-manifest.json
 
-ARG NODE_FRONTEND_VERSION
+ARG NODE_VERSION
 ARG CEDAR_TEMPLATE_DESIGNER_NPM_VERSION
 
 ARG CEDAR_NPM_REGISTRY
@@ -14,12 +14,12 @@ ENV CEDAR_NPM_NEXUS_REPO=${CEDAR_NPM_REGISTRY}
 ENV CEDAR_HOME=/srv/cedar
 ENV PACKAGE_NAME=cedar-template-designer
 ENV PACKAGE_VERSION=${CEDAR_TEMPLATE_DESIGNER_NPM_VERSION}
-ENV CEDAR_VERSION=2.9.37
+ENV CEDAR_VERSION=2.9.38
 
 USER root
 
 RUN set -eux; \
-    test -n "$NODE_FRONTEND_VERSION"; \
+    test -n "$NODE_VERSION"; \
     test -n "$CEDAR_NPM_NEXUS_REPO"; \
     test -n "$CEDAR_TEMPLATE_DESIGNER_NPM_VERSION"; \
     apt-get update; \
@@ -29,10 +29,10 @@ RUN set -eux; \
       arm64) nodearch=arm64 ;; \
       *) echo "unsupported architecture: $(dpkg --print-architecture)"; exit 1 ;; \
     esac; \
-    tarball="node-v${NODE_FRONTEND_VERSION}-linux-${nodearch}.tar.xz"; \
+    tarball="node-v${NODE_VERSION}-linux-${nodearch}.tar.xz"; \
     cd /tmp; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/${tarball}"; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/SHASUMS256.txt"; \
+    curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/${tarball}"; \
+    curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"; \
     grep " ${tarball}\$" SHASUMS256.txt | sha256sum -c -; \
     tar -xJf "$tarball" -C /usr/local --strip-components=1 --no-same-owner; \
     rm "$tarball" SHASUMS256.txt; \
@@ -60,11 +60,15 @@ RUN set -eux; \
     [ -n "$source_commit" ] || source_commit="$(curl -fsSL "$CEDAR_NPM_NEXUS_REPO/$PACKAGE_NAME/$PACKAGE_VERSION" | node -e "let s=''; process.stdin.on('data', d => s += d).on('end', () => process.stdout.write(JSON.parse(s).gitHead || ''))")"; \
     echo "$source_commit" | grep -Eq '^[0-9a-f]{40}$'; \
     printf '%s\n' "$source_commit" > /usr/local/share/cedar-source-commit; \
+    # A train package carries a shrinkwrap whose install scripts were each reviewed, so npm ci
+    # refuses any script allowScripts does not name. A released package carries none, and a fresh
+    # resolution can reach a newer patch its allowScripts never named; npm still runs only the
+    # approved scripts and skips that one with a warning.
     npm config set @org.metadatacenter:registry "$CEDAR_NPM_NEXUS_REPO"; \
     if [ -n "$train" ]; then \
       test -f npm-shrinkwrap.json; \
       npm ci; \
-    else npm install; fi
+    else npm install --strict-allow-scripts=false; fi
 
 COPY scripts/docker-entrypoint.sh /docker-entrypoint.sh
 COPY config/default.conf /etc/nginx/conf.d/default.conf

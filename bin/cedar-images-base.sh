@@ -10,8 +10,8 @@ export CEDAR_IMAGE_PREFIX="${CEDAR_IMAGE_PREFIX:-metadatacenter}"
 # and legacy builds retain one prefix because this defaults to the runtime prefix.
 export CEDAR_BASE_IMAGE_PREFIX="${CEDAR_BASE_IMAGE_PREFIX:-${CEDAR_IMAGE_PREFIX}}"
 
-export IMAGE_VERSION=2.9.37
-export CEDAR_MAVEN_VERSION=2.9.37
+export IMAGE_VERSION=2.9.38
+export CEDAR_MAVEN_VERSION=2.9.38
 # A completed immutable train overrides the compatibility development tag. cedarcli sets this for
 # ordinary published-artifact builds; --local deliberately leaves the snapshot tag in place.
 if [ -n "${CEDAR_TRAIN_VERSION:-}" ]; then
@@ -24,14 +24,14 @@ fi
 # published, otherwise a commit-specific prerelease produced by
 # `cedar-development/ops/publish-frontend-package.sh`. Never replace these with the moving `dev`
 # dist-tag. These inputs identify the exact source payload assembled into each image.
-export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=2.9.37
-export CEDAR_WORKSPACE_NPM_VERSION=2.9.37
-export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=2.9.37
-export CEDAR_OPENVIEW_NPM_VERSION=2.9.37
-export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.36
-export CEDAR_CONTENT_NPM_VERSION=2.9.37
-export CEDAR_MONITORING_NPM_VERSION=2.9.37
-export CEDAR_BRIDGING_NPM_VERSION=2.9.37
+export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=2.9.38
+export CEDAR_WORKSPACE_NPM_VERSION=2.9.38
+export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=2.9.38
+export CEDAR_OPENVIEW_NPM_VERSION=2.9.38
+export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.38
+export CEDAR_CONTENT_NPM_VERSION=2.9.38
+export CEDAR_MONITORING_NPM_VERSION=2.9.38
+export CEDAR_BRIDGING_NPM_VERSION=2.9.38
 # The registry those packages, and the shared components they depend on, are installed from.
 # Nexus removes a prerelease from npm-cedar three days after upload and a release thirty days
 # after it. Compatibility builds use retained releases; trains supply their own registry and pins.
@@ -49,13 +49,13 @@ export CEDAR_NPM_REGISTRY=https://nexus.bmir.stanford.edu/repository/npm-cedar-r
 #
 # The `# renovate:` lines are what let Renovate maintain this file; keep them attached.
 # renovate: datasource=docker depName=mongo
-export MONGO_VERSION=5.0.31
+export MONGO_VERSION=8.0.38
 # The 8.4 LTS line, deliberately rather than the 9.x innovation line the native install drifted onto:
 # an innovation release is superseded roughly quarterly, which is the opposite of a locked version.
 # renovate: datasource=docker depName=mysql
 export MYSQL_VERSION=8.4.11
 # renovate: datasource=docker depName=neo4j
-export NEO4J_VERSION=5.26.0
+export NEO4J_VERSION=5.26.32
 # renovate: datasource=docker depName=redis
 export REDIS_VERSION=7.2.7
 # renovate: datasource=docker depName=opensearchproject/opensearch
@@ -72,7 +72,7 @@ export KEYCLOAK_SHA256=d00d88fc9dd73b022e0109f09353374049955de18dd089d2e2da927f1
 # rebuild produces the same bytes, and it may move whenever someone wants it to. Eight images are
 # built on it — the reverse proxy and all seven frontends — and each used to restate the number.
 # renovate: datasource=docker depName=nginx
-export NGINX_VERSION=1.30.4
+export NGINX_VERSION=1.30.7
 
 # The OS bases, pinned to what the images were already resolving to rather than to a moving target.
 # `ubi9` carried no tag at all and `node:20-bookworm` floated within the Node 20 line, so a rebuild
