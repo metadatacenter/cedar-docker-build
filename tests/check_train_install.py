@@ -65,7 +65,10 @@ def install(package: dict, registry: str, node: str) -> bool:
         # The image's own steps, in the image's Node: the scope registry, then npm ci under strict
         # scripts, which NPM_CONFIG_STRICT_ALLOW_SCRIPTS in the Dockerfile sets.
         result = subprocess.run([
-            "docker", "run", "--rm", "-v", f"{source}:/app", "-w", "/app",
+            # As the invoking user, so the files npm writes can be removed afterwards: on a Linux
+            # runner a root container left a node_modules the runner could not delete.
+            "docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
+            "-v", f"{source}:/app", "-w", "/app",
             "-e", "NPM_CONFIG_STRICT_ALLOW_SCRIPTS=true", f"node:{node}-slim",
             "sh", "-c", f'npm config set @org.metadatacenter:registry "{registry}" && npm ci --no-audit --no-fund',
         ], check=False)
