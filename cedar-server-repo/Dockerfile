@@ -6,6 +6,10 @@ ARG MAVEN_BUILDER_VERSION
 # The jar is fetched from Nexus with Maven in a stage the runtime image never keeps, so the
 # served image carries neither Maven nor the JDK its RPM drags in.
 FROM ${CEDAR_IMAGE_PREFIX}/cedar-microservice:${CEDAR_DOCKER_VERSION} AS cedar-runtime
+# A Maven repository to start from. Empty here; a train passes one with
+# --build-context maven-seed=<dir>, restored from its own cache, so Maven fetches its plugin once a
+# train rather than once an image.
+FROM scratch AS maven-seed
 FROM maven:${MAVEN_BUILDER_VERSION} AS jarfetch
 ARG CEDAR_MAVEN_VERSION
 ENV CEDAR_HOME=/cedar
@@ -17,7 +21,9 @@ COPY --from=cedar-runtime ${CEDAR_HOME}/.m2/ ${CEDAR_HOME}/.m2/
 COPY --from=cedar-runtime ${CEDAR_HOME}/install_deps.sh ${CEDAR_HOME}/install_deps.sh
 # Empty unless bin/stage-local-jar.sh has staged a locally built jar here.
 COPY local/ ${CEDAR_HOME}/local/
-RUN ${CEDAR_HOME}/install_deps.sh
+RUN --mount=type=cache,id=cedar-jarfetch-maven,target=/cedar/.m2/repository,sharing=locked \
+    --mount=type=bind,from=maven-seed,target=/cedar/maven-seed \
+    ${CEDAR_HOME}/install_deps.sh
 
 FROM cedar-runtime
 
