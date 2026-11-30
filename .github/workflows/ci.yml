@@ -25,7 +25,16 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Check tarball and dependency locks
-        run: python3 -m unittest discover -s tests -p 'test_*.py'
+        run: python3 tests/run_unittest.py discover -s tests -p 'test_*.py'
+
+      - name: Retain individual test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-records-frontend-reproducibility
+          path: '**/test-reports/**'
+          if-no-files-found: ignore
+          retention-days: 90
 
   # The images below build from released packages. A train builds them from its own packages with
   # npm ci from each package's shrinkwrap under strict install scripts, a path these builds never
@@ -62,13 +71,22 @@ jobs:
               exit 1
           fi
 
-          python3 -m unittest \
+          python3 tests/run_unittest.py \
             tests.test_runtime_hardening.RuntimeHardeningTest.test_every_cedar_base_image_reference_uses_the_configurable_identity
 
           build_args=$(cedar_server_build_args)
           echo "${build_args}" | grep -q -- '--build-arg CEDAR_IMAGE_PREFIX=nexus.example.org:5000/cedar'
           echo "${build_args}" | grep -q -- "--build-arg CEDAR_DOCKER_VERSION=${IMAGE_VERSION}"
           echo 'All CEDAR base-image references use the configured prefix and version.'
+
+      - name: Retain individual test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-records-image-references
+          path: '**/test-reports/**'
+          if-no-files-found: ignore
+          retention-days: 90
 
   # Every image that carries CEDAR code fetches it from Nexus while it builds, so an
   # unpublished artifact fails the build far from its cause: a curl 404 or a Maven error deep
