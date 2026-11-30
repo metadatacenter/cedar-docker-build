@@ -27,6 +27,19 @@ jobs:
       - name: Check tarball and dependency locks
         run: python3 -m unittest discover -s tests -p 'test_*.py'
 
+  # The images below build from released packages. A train builds them from its own packages with
+  # npm ci from each package's shrinkwrap under strict install scripts, a path these builds never
+  # take. This takes it for the newest train's frontend packages, in the images' Node.
+  train-install:
+    name: Install the newest train's frontend packages as a train image does
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: npm ci from each train package's shrinkwrap
+        run: python3 tests/check_train_install.py
+
   image-references:
     name: Check configurable CEDAR image references
     runs-on: ubuntu-latest

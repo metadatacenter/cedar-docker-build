@@ -1,6 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 
+# Seeds and prunes the cached Maven repository as the microservice's install_deps.sh does, which
+# says why.
+REPOSITORY=${CEDAR_HOME}/.m2/repository
+SEED=${CEDAR_HOME}/maven-seed/repository
+if [ -d "${REPOSITORY}" ]; then
+  if [ -d "${SEED}" ]; then
+    cp -Rn "${SEED}/." "${REPOSITORY}/"
+  fi
+  rm -rf "${REPOSITORY}/org/metadatacenter"
+  trap 'rm -rf "${REPOSITORY}/org/metadatacenter"' EXIT
+fi
+
 echo "Current working directory:"
 pwd
 
@@ -14,12 +26,12 @@ echo "Downloading admin tool jar:"
 n=0
 until [ "$n" -ge 5 ]
 do
-  mvn --settings "${MAVEN_SETTINGS}" org.apache.maven.plugins:maven-dependency-plugin:3.5.0:get -Dtransitive=false -Dartifact=org.metadatacenter:${ARTIFACT}:${CEDAR_VERSION} -Dmaven.wagon.http.retryHandler.count=5 && break
+  mvn --settings "${MAVEN_SETTINGS}" -Dmaven.repo.local="${REPOSITORY}" org.apache.maven.plugins:maven-dependency-plugin:3.5.0:get -Dtransitive=false -Dartifact=org.metadatacenter:${ARTIFACT}:${CEDAR_VERSION} -Dmaven.wagon.http.retryHandler.count=5 && break
   echo "Downloading of jar failed. Retrying soon..."
   n=$((n+1))
   sleep $((n+15))
 done
-mvn --settings "${MAVEN_SETTINGS}" org.apache.maven.plugins:maven-dependency-plugin:3.5.0:copy -Dartifact=org.metadatacenter:${ARTIFACT}:${CEDAR_VERSION}:jar -DoutputDirectory=. -Dmdep.useBaseVersion=true -Dmdep.stripVersion=true
+mvn --settings "${MAVEN_SETTINGS}" -Dmaven.repo.local="${REPOSITORY}" org.apache.maven.plugins:maven-dependency-plugin:3.5.0:copy -Dartifact=org.metadatacenter:${ARTIFACT}:${CEDAR_VERSION}:jar -DoutputDirectory=. -Dmdep.useBaseVersion=true -Dmdep.stripVersion=true
 echo "Contents of current directory:"
 ls -ls
 
