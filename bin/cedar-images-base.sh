@@ -10,8 +10,8 @@ export CEDAR_IMAGE_PREFIX="${CEDAR_IMAGE_PREFIX:-metadatacenter}"
 # and legacy builds retain one prefix because this defaults to the runtime prefix.
 export CEDAR_BASE_IMAGE_PREFIX="${CEDAR_BASE_IMAGE_PREFIX:-${CEDAR_IMAGE_PREFIX}}"
 
-export IMAGE_VERSION=2.9.39
-export CEDAR_MAVEN_VERSION=2.9.39
+export IMAGE_VERSION=3.0.0
+export CEDAR_MAVEN_VERSION=3.0.0
 # A completed immutable train overrides the compatibility development tag. cedarcli sets this for
 # ordinary published-artifact builds; --local deliberately leaves the snapshot tag in place.
 if [ -n "${CEDAR_TRAIN_VERSION:-}" ]; then
@@ -22,16 +22,16 @@ fi
 # npm registries do not allow a version to be overwritten like a Maven SNAPSHOT. The frontend
 # images therefore consume exact immutable package versions: a release where one has been
 # published, otherwise a commit-specific prerelease produced by
-# `cedar-development/ops/publish-frontend-package.sh`. Never replace these with the moving `dev`
+# `cedar-development/ops/build/publish-frontend-package.sh`. Never replace these with the moving `dev`
 # dist-tag. These inputs identify the exact source payload assembled into each image.
-export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=2.9.39
-export CEDAR_WORKSPACE_NPM_VERSION=2.9.39
-export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=2.9.39
-export CEDAR_OPENVIEW_NPM_VERSION=2.9.39
-export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.39
-export CEDAR_CONTENT_NPM_VERSION=2.9.39
-export CEDAR_MONITORING_NPM_VERSION=2.9.39
-export CEDAR_BRIDGING_NPM_VERSION=2.9.39
+export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=3.0.0
+export CEDAR_WORKSPACE_NPM_VERSION=3.0.0
+export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=3.0.0
+export CEDAR_OPENVIEW_NPM_VERSION=3.0.0
+export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.40
+export CEDAR_CONTENT_NPM_VERSION=3.0.0
+export CEDAR_MONITORING_NPM_VERSION=3.0.0
+export CEDAR_BRIDGING_NPM_VERSION=3.0.0
 # The registry those packages, and the shared components they depend on, are installed from.
 # Nexus removes a prerelease from npm-cedar three days after upload and a release thirty days
 # after it. Compatibility builds use retained releases; trains supply their own registry and pins.

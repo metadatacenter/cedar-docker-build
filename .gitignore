@@ -8,3 +8,6 @@ __pycache__/
 # Jars staged into a build context by bin/stage-local-jar.sh. The directories themselves are
 # tracked through their .gitkeep, because each Dockerfile's COPY needs a source that exists.
 */local/*.jar
+
+# Structured per-test evidence
+test-reports/
