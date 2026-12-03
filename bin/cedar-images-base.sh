@@ -22,7 +22,7 @@ fi
 # npm registries do not allow a version to be overwritten like a Maven SNAPSHOT. The frontend
 # images therefore consume exact immutable package versions: a release where one has been
 # published, otherwise a commit-specific prerelease produced by
-# `cedar-development/ops/publish-frontend-package.sh`. Never replace these with the moving `dev`
+# `cedar-development/ops/build/publish-frontend-package.sh`. Never replace these with the moving `dev`
 # dist-tag. These inputs identify the exact source payload assembled into each image.
 export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=2.9.32
 export CEDAR_WORKSPACE_NPM_VERSION=2.9.32

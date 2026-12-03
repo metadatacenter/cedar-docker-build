@@ -148,7 +148,7 @@ jobs:
           echo
           if [ ${missing_npm} -gt 0 ]; then
               echo "${missing_npm} pinned frontend tarball(s) are not published."
-              echo "Publish immutable packages with cedar-development/ops/publish-frontend-package.sh"
+              echo "Publish immutable packages with cedar-development/ops/build/publish-frontend-package.sh"
               echo "and update the exact versions in bin/cedar-images-base.sh."
               exit 1
           fi
@@ -193,7 +193,7 @@ jobs:
         shell: bash
         run: |
           export CEDAR_HOME="${GITHUB_WORKSPACE}/CEDAR"
-          "${CEDAR_HOME}/cedar-development/ops/check_version_pairing.py"
+          "${CEDAR_HOME}/cedar-development/ops/checks/check_version_pairing.py"
 
   # cedar-java and cedar-microservice have to exist under the configured prefix and version in the
   # local daemon before anything built on top of them. That forces one sequential job rather than
