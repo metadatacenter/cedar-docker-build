@@ -1,4 +1,4 @@
-FROM eclipse-temurin:17.0.20_8-jre-ubi9-minimal
+FROM eclipse-temurin:17.0.21.1_2-jre-ubi9-minimal@sha256:90e4d018bd5630510ad9ccdc10173983509c47ddf3ea71bfe8602b95b2ee5bc6
 
 # Runtime only. Maven — and the full JDK its RPM drags in — lives in the throwaway jar-fetch
 # stage of each consumer's build, never in a served image. Nothing the entrypoints, wait
