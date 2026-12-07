@@ -53,6 +53,24 @@ class RuntimeHardeningTest(unittest.TestCase):
             "Realm seeds must let each Keycloak installation generate unique providers",
         )
 
+    def test_keycloak_realm_seed_keeps_password_grants_off_the_web_client(self):
+        realm = json.loads((
+            ROOT
+            / "cedar-infra-keycloak"
+            / "config"
+            / "keycloak-realm.CEDAR.development.2023-07-05.json"
+        ).read_text(encoding="utf-8"))
+        clients = {client["clientId"]: client for client in realm["clients"]}
+        web = clients["cedar-angular-app"]
+        self.assertFalse(web["directAccessGrantsEnabled"])
+        self.assertEqual("S256", web["attributes"]["pkce.code.challenge.method"])
+        tests = clients["cedar-e2e"]
+        self.assertTrue(tests["directAccessGrantsEnabled"])
+        self.assertFalse(tests["standardFlowEnabled"])
+        self.assertEqual("true", tests["attributes"]["cedar.provision-users"])
+        self.assertLessEqual(realm["accessTokenLifespan"], 300)
+        self.assertLessEqual(realm["accessCodeLifespan"], 60)
+
     def test_microservice_base_runs_as_fixed_non_root_user_without_dead_toolchain(self):
         dockerfile = (ROOT / "cedar-microservice" / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn("USER cedar:cedar", dockerfile)
