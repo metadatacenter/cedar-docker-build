@@ -53,7 +53,7 @@ class RuntimeHardeningTest(unittest.TestCase):
             "Realm seeds must let each Keycloak installation generate unique providers",
         )
 
-    def test_keycloak_realm_seed_keeps_password_grants_off_the_web_client(self):
+    def test_keycloak_realm_seed_keeps_password_grants_off_the_browser_clients(self):
         realm = json.loads((
             ROOT
             / "cedar-infra-keycloak"
@@ -64,6 +64,8 @@ class RuntimeHardeningTest(unittest.TestCase):
         web = clients["cedar-angular-app"]
         self.assertFalse(web["directAccessGrantsEnabled"])
         self.assertEqual("S256", web["attributes"]["pkce.code.challenge.method"])
+        for name in ("cedar-frontend-bridging", "cedar-frontend-monitoring"):
+            self.assertFalse(clients[name]["directAccessGrantsEnabled"], name)
         tests = clients["cedar-e2e"]
         self.assertTrue(tests["directAccessGrantsEnabled"])
         self.assertFalse(tests["standardFlowEnabled"])
