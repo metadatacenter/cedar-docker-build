@@ -1,0 +1,166 @@
+name: Trivy Container & Dockerfile Security Scan
+
+on:
+  schedule:
+    - cron: "27 7 * * 1"
+  workflow_dispatch:
+  push:
+    branches:
+      - develop
+    paths:
+      - "**/Dockerfile"
+      - ".github/workflows/trivy-scan.yml"
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - "**/Dockerfile"
+      - ".github/workflows/trivy-scan.yml"
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: trivy-scan-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dockerfile-config:
+    name: Trivy Dockerfile & config misconfiguration scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run Trivy config scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "config"
+          scan-ref: "."
+          format: "sarif"
+          output: "trivy-config.sarif"
+          severity: "HIGH,CRITICAL"
+          exit-code: "0"
+
+      - name: Upload Dockerfile misconfiguration SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "trivy-config.sarif"
+          category: "trivy-dockerfile-config"
+
+  infra-images:
+    name: Trivy CVE scan (${{ matrix.image }})
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - cedar-infra-keycloak
+          - cedar-infra-mongo
+          - cedar-infra-mysql
+          - cedar-infra-neo4j
+          - cedar-infra-nginx
+          - cedar-infra-opensearch
+          - cedar-infra-redis-persistent
+          - cedar-frontend-workspace
+          - cedar-frontend-template-designer
+          - cedar-frontend-openview
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build image
+        id: build
+        shell: bash
+        run: |
+          source bin/cedar-images-base.sh
+          ref="${CEDAR_IMAGE_PREFIX}/${{ matrix.image }}:${IMAGE_VERSION}"
+          docker build $(cedar_server_build_args) -t "${ref}" "${{ matrix.image }}"
+          echo "image_ref=${ref}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: "${{ steps.build.outputs.image_ref }}"
+          format: "sarif"
+          output: "trivy-${{ matrix.image }}.sarif"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload image CVE SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "trivy-${{ matrix.image }}.sarif"
+          category: "trivy-image-${{ matrix.image }}"
+
+  java-images:
+    name: Trivy CVE scan (Java base & core servers)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build Java base and representative server images
+        id: build
+        shell: bash
+        run: |
+          source bin/cedar-images-base.sh
+          for img in cedar-java cedar-microservice cedar-server-resource cedar-server-artifact cedar-server-terminology; do
+            echo "::group::Build ${img}"
+            docker build $(cedar_server_build_args) -t "${CEDAR_IMAGE_PREFIX}/${img}:${IMAGE_VERSION}" "${img}"
+            echo "::endgroup::"
+          done
+          echo "prefix=${CEDAR_IMAGE_PREFIX}" >> "$GITHUB_OUTPUT"
+          echo "version=${IMAGE_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Scan cedar-server-resource
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: "${{ steps.build.outputs.prefix }}/cedar-server-resource:${{ steps.build.outputs.version }}"
+          format: "sarif"
+          output: "trivy-cedar-server-resource.sarif"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload cedar-server-resource SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "trivy-cedar-server-resource.sarif"
+          category: "trivy-image-cedar-server-resource"
+
+      - name: Scan cedar-server-artifact
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: "${{ steps.build.outputs.prefix }}/cedar-server-artifact:${{ steps.build.outputs.version }}"
+          format: "sarif"
+          output: "trivy-cedar-server-artifact.sarif"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload cedar-server-artifact SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "trivy-cedar-server-artifact.sarif"
+          category: "trivy-image-cedar-server-artifact"
+
+      - name: Scan cedar-server-terminology
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: "${{ steps.build.outputs.prefix }}/cedar-server-terminology:${{ steps.build.outputs.version }}"
+          format: "sarif"
+          output: "trivy-cedar-server-terminology.sarif"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload cedar-server-terminology SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "trivy-cedar-server-terminology.sarif"
+          category: "trivy-image-cedar-server-terminology"
