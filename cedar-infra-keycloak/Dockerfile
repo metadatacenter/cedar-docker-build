@@ -57,7 +57,16 @@ RUN mkdir /opt/keycloak/data/import/
 ADD config/keycloak-realm.CEDAR.development.2023-07-05.json /opt/keycloak/.
 
 # Only the listener jar is copied, so only the jar is fetched, and from the repositories in settings.xml.
-RUN mvn org.apache.maven.plugins:maven-dependency-plugin:3.5.0:get -Dtransitive=false -Dartifact=org.metadatacenter:cedar-keycloak-event-listener:${CEDAR_VERSION} -Dmaven.wagon.http.retryHandler.count=5
+# Maven first fetches the dependency plugin itself from Central, which throttles a train's runners
+# with HTTP 429. The wagon's retries come too quickly to outlast that, so the fetch backs off and
+# tries again, as the server images' install_deps.sh does.
+RUN n=0; \
+    until mvn org.apache.maven.plugins:maven-dependency-plugin:3.5.0:get -Dtransitive=false -Dartifact=org.metadatacenter:cedar-keycloak-event-listener:${CEDAR_VERSION} -Dmaven.wagon.http.retryHandler.count=5; do \
+      n=$((n + 1)); \
+      if [ "$n" -ge 5 ]; then exit 1; fi; \
+      echo "Fetching the listener jar failed; trying again in $((n * 20)) s"; \
+      sleep $((n * 20)); \
+    done
 RUN mvn org.apache.maven.plugins:maven-dependency-plugin:3.5.0:copy -Dartifact=org.metadatacenter:cedar-keycloak-event-listener:${CEDAR_VERSION}:jar -DoutputDirectory=/opt/keycloak/providers -Dmdep.useBaseVersion=true
 
 ADD scripts/wait-and-init-mysql.py /opt/keycloak/
