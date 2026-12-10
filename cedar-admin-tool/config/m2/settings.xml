@@ -3,13 +3,28 @@
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
   http://maven.apache.org/xsd/settings-1.0.0.xsd">
 
+  <!--
+    Central is reached through Nexus's proxy of it rather than directly. With about fifteen images
+    building at once, Maven Central answered 429 and once served a POM that failed its checksum,
+    and each failed a train. Nexus fetches each file from Central once and serves it from its cache
+    after that. The mirror also covers the plugin repository Maven declares for Central itself.
+  -->
+  <mirrors>
+    <mirror>
+      <id>bmir-nexus-central</id>
+      <mirrorOf>central</mirrorOf>
+      <url>https://nexus.bmir.stanford.edu/repository/maven-central/</url>
+    </mirror>
+  </mirrors>
+
   <profiles>
     <profile>
       <id>bmir</id>
       <!--
         Central comes first. After the Nexus repositories, it was asked for a third-party artifact
         only once each had answered 404, and a build starting from an empty repository spent
-        thousands of those misses against Nexus's daily request limit.
+        thousands of those misses against Nexus's daily request limit. Each image fetches one jar
+        and the POMs it descends from, so the proxy adds a few dozen requests an image.
       -->
       <repositories>
         <repository>
