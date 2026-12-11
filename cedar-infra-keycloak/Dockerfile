@@ -17,11 +17,13 @@ RUN dnf install -y tar gzip
 
 # This used to be `ADD $KEYCLOAK_DIST`, which downloads but cannot verify. Keycloak publishes no
 # checksum next to its release, so the digest is pinned in the manifest and checked here: the build
-# fails rather than unpacking an archive that is not the one that was meant.
+# fails rather than unpacking an archive that is not the one that was meant. GitHub's release
+# downloads sometimes answer 503, as on 2026-12-10, so curl retries a transient answer before the
+# build fails; a missing archive still fails at once.
 RUN set -eux; \
     test -n "$KEYCLOAK_SHA256" || { echo "KEYCLOAK_SHA256 build argument is required"; exit 1; }; \
     mkdir -p /tmp/keycloak; \
-    curl -fsSL -o /tmp/keycloak/keycloak.tar.gz "$KEYCLOAK_DIST"; \
+    curl -fsSL --retry 5 --retry-delay 10 --retry-connrefused -o /tmp/keycloak/keycloak.tar.gz "$KEYCLOAK_DIST"; \
     echo "${KEYCLOAK_SHA256}  /tmp/keycloak/keycloak.tar.gz" | sha256sum -c -; \
     tar -xf /tmp/keycloak/keycloak.tar.gz -C /tmp/keycloak; \
     rm /tmp/keycloak/keycloak.tar.gz

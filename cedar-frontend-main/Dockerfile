@@ -11,7 +11,7 @@ COPY cedar-build-manifest.json /usr/local/share/cedar-build-manifest.json
 
 ARG CEDAR_TEMPLATE_EDITOR_NPM_VERSION
 
-ENV CEDAR_VERSION=3.0.5
+ENV CEDAR_VERSION=3.0.6
 ENV PACKAGE_NAME=cedar-template-editor
 ENV PACKAGE_VERSION=${CEDAR_TEMPLATE_EDITOR_NPM_VERSION}
 ARG CEDAR_NPM_REGISTRY
@@ -42,8 +42,8 @@ RUN set -eux; \
     esac; \
     tarball="node-v${NODE_FRONTEND_VERSION}-linux-${nodearch}.tar.xz"; \
     cd /tmp; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/${tarball}"; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/SHASUMS256.txt"; \
+    curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/${tarball}"; \
+    curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/SHASUMS256.txt"; \
     grep " ${tarball}\$" SHASUMS256.txt | sha256sum -c -; \
     tar -xJf "${tarball}" -C /usr/local --strip-components=1 --no-same-owner; \
     rm "${tarball}" SHASUMS256.txt; \

@@ -14,7 +14,7 @@ ENV CEDAR_NPM_NEXUS_REPO=${CEDAR_NPM_REGISTRY}
 ENV CEDAR_HOME=/srv/cedar
 ENV PACKAGE_NAME=cedar-template-designer
 ENV PACKAGE_VERSION=${CEDAR_TEMPLATE_DESIGNER_NPM_VERSION}
-ENV CEDAR_VERSION=3.0.5
+ENV CEDAR_VERSION=3.0.6
 
 USER root
 
@@ -31,8 +31,8 @@ RUN set -eux; \
     esac; \
     tarball="node-v${NODE_VERSION}-linux-${nodearch}.tar.xz"; \
     cd /tmp; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/${tarball}"; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"; \
+    curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_VERSION}/${tarball}"; \
+    curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"; \
     grep " ${tarball}\$" SHASUMS256.txt | sha256sum -c -; \
     tar -xJf "$tarball" -C /usr/local --strip-components=1 --no-same-owner; \
     rm "$tarball" SHASUMS256.txt; \
