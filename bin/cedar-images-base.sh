@@ -59,7 +59,7 @@ export NEO4J_VERSION=5.26.32
 # renovate: datasource=docker depName=redis
 export REDIS_VERSION=7.2.7
 # renovate: datasource=docker depName=opensearchproject/opensearch
-export OPENSEARCH_VERSION=2.19.1
+export OPENSEARCH_VERSION=2.19.9
 # renovate: datasource=github-releases depName=keycloak/keycloak
 export KEYCLOAK_VERSION=22.0.4
 # Keycloak publishes no checksum alongside its GitHub release, so the digest is pinned here instead
