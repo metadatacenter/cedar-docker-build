@@ -10,8 +10,8 @@ export CEDAR_IMAGE_PREFIX="${CEDAR_IMAGE_PREFIX:-metadatacenter}"
 # and legacy builds retain one prefix because this defaults to the runtime prefix.
 export CEDAR_BASE_IMAGE_PREFIX="${CEDAR_BASE_IMAGE_PREFIX:-${CEDAR_IMAGE_PREFIX}}"
 
-export IMAGE_VERSION=3.0.9
-export CEDAR_MAVEN_VERSION=3.0.9
+export IMAGE_VERSION=3.0.10
+export CEDAR_MAVEN_VERSION=3.0.10
 # A completed immutable train overrides the compatibility development tag. cedarcli sets this for
 # ordinary published-artifact builds; --local deliberately leaves the snapshot tag in place.
 if [ -n "${CEDAR_TRAIN_VERSION:-}" ]; then
@@ -24,14 +24,14 @@ fi
 # published, otherwise a commit-specific prerelease produced by
 # `cedar-development/ops/build/publish-frontend-package.sh`. Never replace these with the moving `dev`
 # dist-tag. These inputs identify the exact source payload assembled into each image.
-export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=3.0.9
-export CEDAR_WORKSPACE_NPM_VERSION=3.0.9
-export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=3.0.9
-export CEDAR_OPENVIEW_NPM_VERSION=3.0.9
-export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.49
-export CEDAR_CONTENT_NPM_VERSION=3.0.9
-export CEDAR_MONITORING_NPM_VERSION=3.0.9
-export CEDAR_BRIDGING_NPM_VERSION=3.0.9
+export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=3.0.10
+export CEDAR_WORKSPACE_NPM_VERSION=3.0.10
+export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=3.0.10
+export CEDAR_OPENVIEW_NPM_VERSION=3.0.10
+export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.50
+export CEDAR_CONTENT_NPM_VERSION=3.0.10
+export CEDAR_MONITORING_NPM_VERSION=3.0.10
+export CEDAR_BRIDGING_NPM_VERSION=3.0.10
 # The registry those packages, and the shared components they depend on, are installed from.
 # Nexus removes a prerelease from npm-cedar three days after upload and a release thirty days
 # after it. Compatibility builds use retained releases; trains supply their own registry and pins.
@@ -59,7 +59,7 @@ export NEO4J_VERSION=5.26.32
 # renovate: datasource=docker depName=redis
 export REDIS_VERSION=7.2.7
 # renovate: datasource=docker depName=opensearchproject/opensearch
-export OPENSEARCH_VERSION=2.19.1
+export OPENSEARCH_VERSION=2.19.9
 # renovate: datasource=github-releases depName=keycloak/keycloak
 export KEYCLOAK_VERSION=22.0.4
 # Keycloak publishes no checksum alongside its GitHub release, so the digest is pinned here instead
