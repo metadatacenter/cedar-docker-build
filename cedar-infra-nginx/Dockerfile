@@ -18,9 +18,9 @@ COPY scripts/docker-entrypoint.sh /
 # Add nginx config
 ADD config/*.conf /etc/nginx/conf.d/
 
-# Add nginx ssl config
-RUN mkdir -pv "/etc/nginx/cedar/"
-ADD config/inc/ssl-common.conf /etc/nginx/cedar/inc/
+# Add nginx ssl, security-header, and path-hardening includes
+RUN mkdir -pv "/etc/nginx/cedar/inc/"
+ADD config/inc/*.conf /etc/nginx/cedar/inc/
 
 # Add 502 error file
 RUN mkdir -pv "/etc/nginx/cedar/static/errors/"
