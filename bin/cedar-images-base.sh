@@ -10,8 +10,8 @@ export CEDAR_IMAGE_PREFIX="${CEDAR_IMAGE_PREFIX:-metadatacenter}"
 # and legacy builds retain one prefix because this defaults to the runtime prefix.
 export CEDAR_BASE_IMAGE_PREFIX="${CEDAR_BASE_IMAGE_PREFIX:-${CEDAR_IMAGE_PREFIX}}"
 
-export IMAGE_VERSION=3.0.11
-export CEDAR_MAVEN_VERSION=3.0.11
+export IMAGE_VERSION=3.0.12
+export CEDAR_MAVEN_VERSION=3.0.12
 # A completed immutable train overrides the compatibility development tag. cedarcli sets this for
 # ordinary published-artifact builds; --local deliberately leaves the snapshot tag in place.
 if [ -n "${CEDAR_TRAIN_VERSION:-}" ]; then
@@ -24,14 +24,14 @@ fi
 # published, otherwise a commit-specific prerelease produced by
 # `cedar-development/ops/build/publish-frontend-package.sh`. Never replace these with the moving `dev`
 # dist-tag. These inputs identify the exact source payload assembled into each image.
-export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=3.0.11
-export CEDAR_WORKSPACE_NPM_VERSION=3.0.11
-export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=3.0.11
-export CEDAR_OPENVIEW_NPM_VERSION=3.0.11
-export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.51
-export CEDAR_CONTENT_NPM_VERSION=3.0.11
-export CEDAR_MONITORING_NPM_VERSION=3.0.11
-export CEDAR_BRIDGING_NPM_VERSION=3.0.11
+export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=3.0.12
+export CEDAR_WORKSPACE_NPM_VERSION=3.0.12
+export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=3.0.12
+export CEDAR_OPENVIEW_NPM_VERSION=3.0.12
+export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.52
+export CEDAR_CONTENT_NPM_VERSION=3.0.12
+export CEDAR_MONITORING_NPM_VERSION=3.0.12
+export CEDAR_BRIDGING_NPM_VERSION=3.0.12
 # The registry those packages, and the shared components they depend on, are installed from.
 # Nexus removes a prerelease from npm-cedar three days after upload and a release thirty days
 # after it. Compatibility builds use retained releases; trains supply their own registry and pins.
@@ -61,11 +61,11 @@ export REDIS_VERSION=7.2.7
 # renovate: datasource=docker depName=opensearchproject/opensearch
 export OPENSEARCH_VERSION=2.19.9
 # renovate: datasource=github-releases depName=keycloak/keycloak
-export KEYCLOAK_VERSION=22.0.4
+export KEYCLOAK_VERSION=26.8.2
 # Keycloak publishes no checksum alongside its GitHub release, so the digest is pinned here instead
 # and verified at build time. It is version-specific: change one of these two and you must change
 # the other, which is why they sit together. sha256sum of keycloak-${KEYCLOAK_VERSION}.tar.gz.
-export KEYCLOAK_SHA256=d00d88fc9dd73b022e0109f09353374049955de18dd089d2e2da927f1ba52434
+export KEYCLOAK_SHA256=dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f
 
 # nginx is declared here for the same reason but not locked for the same one. The six above are
 # locked because moving one is a data migration; nginx holds no data, so it is pinned only so a
@@ -81,7 +81,7 @@ export NGINX_VERSION=1.30.7
 # renovate: datasource=docker depName=registry.access.redhat.com/ubi9
 export UBI9_VERSION=9.8
 # renovate: datasource=docker depName=node
-export NODE_VERSION=24.22.1
+export NODE_VERSION=24.24.0
 # renovate: datasource=docker depName=ubuntu
 export UBUNTU_VERSION=20.04
 
@@ -95,7 +95,7 @@ export NODE_FRONTEND_VERSION=22.23.2
 # Maven exists only in the throwaway jar-fetch stage of each server image. Pin its maintained
 # builder image here so those 15 builds do not install an unversioned Maven RPM through UBI.
 # renovate: datasource=docker depName=maven
-export MAVEN_BUILDER_VERSION=3.9.11-eclipse-temurin-17
+export MAVEN_BUILDER_VERSION=3.9.11-eclipse-temurin-21
 
 # The build arguments those versions become, derived from the declarations above so that adding a
 # server stays a one-line change. `cedarcli docker build` reads the same declarations directly and

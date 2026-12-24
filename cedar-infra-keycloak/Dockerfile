@@ -31,8 +31,8 @@ RUN set -eux; \
 RUN mv /tmp/keycloak/keycloak-* /opt/keycloak && mkdir -p /opt/keycloak/data
 RUN chmod -R a+rwx /opt/keycloak
 
-ENV LANG en_US.UTF-8
-RUN dnf install -y java-17-openjdk-headless glibc-langpack-en
+ENV LANG=en_US.UTF-8
+RUN dnf install -y java-21-openjdk-headless glibc-langpack-en
 
 RUN echo "keycloak:x:0:root" >> /etc/group && \
     echo "keycloak:x:1000:0:keycloak user:/opt/keycloak:/sbin/nologin" >> /etc/passwd
@@ -40,7 +40,6 @@ RUN echo "keycloak:x:0:root" >> /etc/group && \
 WORKDIR /opt/keycloak
 # for demonstration purposes only, please make sure to use proper certificates in production instead
 RUN keytool -genkeypair -storepass password -storetype PKCS12 -keyalg RSA -keysize 2048 -dname "CN=server" -alias server -ext "SAN:c=DNS:localhost,IP:127.0.0.1" -keystore conf/server.keystore
-RUN /opt/keycloak/bin/kc.sh build
 
 
 ARG CEDAR_MAVEN_VERSION
@@ -50,7 +49,7 @@ RUN dnf -y install python3
 RUN dnf -y install python3-PyMySQL
 RUN dnf -y install nc maven
 
-RUN alternatives --display java | grep 'family java-17-openjdk' | awk '{print $4}' | xargs alternatives --set java
+RUN alternatives --display java | grep 'family java-21-openjdk' | awk '{print $4}' | xargs alternatives --set java
 
 ADD config/m2/settings.xml /root/.m2/
 ADD config/themes/cedar-03 /opt/keycloak/themes/cedar-03
@@ -71,10 +70,13 @@ RUN n=0; \
     done
 RUN mvn org.apache.maven.plugins:maven-dependency-plugin:3.5.0:copy -Dartifact=org.metadatacenter:cedar-keycloak-event-listener:${CEDAR_VERSION}:jar -DoutputDirectory=/opt/keycloak/providers -Dmdep.useBaseVersion=true
 
+RUN /opt/keycloak/bin/kc.sh build --db=mysql --health-enabled=true --metrics-enabled=true
+
+ADD scripts/initialize-realm.py /opt/keycloak/
 ADD scripts/wait-and-init-mysql.py /opt/keycloak/
 ADD scripts/docker-entrypoint.sh /opt/keycloak/
 
-ENV KEYCLOAK_STATE_PATH /opt/keycloak/data/state
+ENV KEYCLOAK_STATE_PATH=/opt/keycloak/data/state
 
 RUN mkdir $KEYCLOAK_STATE_PATH && chown -R keycloak $KEYCLOAK_STATE_PATH
 

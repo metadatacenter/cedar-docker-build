@@ -37,6 +37,12 @@ class RuntimeHardeningTest(unittest.TestCase):
                     )
         self.assertTrue(references, "No internal CEDAR base-image references were found")
 
+    def test_seeded_template_creator_can_manage_value_constraints(self):
+        seed = (ROOT / "cedar-infra-neo4j/config/neo4j-create-cedar-admin.cypher").read_text()
+        self.assertIn('"templateCreator"', seed)
+        for action in ("create", "read", "update", "delete"):
+            self.assertEqual(1, seed.count(f'"permission_value-constraint_{action}"'))
+
     def test_keycloak_realm_seed_contains_no_generated_key_material(self):
         realm = json.loads((
             ROOT
