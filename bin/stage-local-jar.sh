@@ -66,6 +66,17 @@ stage_image()
         return 1
     fi
 
+    # Resource runs the admin tool on first boot. Stage both from this checkout so the
+    # bootstrap lookup matches the Keycloak image even before snapshot publication.
+    if [ "${image}" = "cedar-server-resource" ]; then
+        local admin
+        admin=$(built_jar_for cedar-admin-tool)
+        if [ ! -s "${admin}" ]; then
+            echo "MISS ${image}: build ${admin} first"
+            return 1
+        fi
+        cp "${admin}" "${context}/local/cedar-admin-tool.jar"
+    fi
     cp "${source}" "${target}"
     echo "OK   ${image}: staged $(basename ${source})"
 }

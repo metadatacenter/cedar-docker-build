@@ -15,6 +15,10 @@ class BootstrapArtifactTest(unittest.TestCase):
             (root/'.m2').mkdir(); (root/'.m2/settings.xml').write_text('<settings/>')
             with zipfile.ZipFile(root/'source.jar','w') as archive:
                 archive.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\n')
+            if mode.startswith("local"):
+                (root / "local").mkdir()
+                local = root / "local/cedar-admin-tool.jar"
+                local.write_bytes((root / "source.jar").read_bytes() if mode == "local" else b"invalid")
             fake = '''#!/bin/bash
 set -eu
 [ "$1" = --settings ] && [ "$2" = "$CEDAR_HOME/.m2/settings.xml" ] || exit 90
@@ -36,3 +40,7 @@ fi
         self.assertEqual(self.run_installer('valid'),0)
         for mode in ('failed','absent','corrupt'):
             with self.subTest(mode=mode):self.assertNotEqual(self.run_installer(mode),0)
+
+    def test_local_bootstrap_requires_a_readable_staged_jar(self):
+        self.assertEqual(self.run_installer("local"), 0)
+        self.assertNotEqual(self.run_installer("local-corrupt"), 0)

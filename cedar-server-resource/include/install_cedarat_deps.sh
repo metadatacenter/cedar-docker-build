@@ -1,6 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
+# Match the local server jar when cedarcli stages the bootstrap tool alongside it.
+if [ -f "${CEDAR_HOME}/local/cedar-admin-tool.jar" ]; then
+  cp "${CEDAR_HOME}/local/cedar-admin-tool.jar" ./cedar-admin-tool.jar
+  jar tf cedar-admin-tool.jar > /dev/null
+  exit 0
+fi
+
 # Seeds and prunes the cached Maven repository as the microservice's install_deps.sh does, which
 # says why.
 REPOSITORY=${CEDAR_HOME}/.m2/repository

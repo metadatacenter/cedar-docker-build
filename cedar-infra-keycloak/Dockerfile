@@ -31,7 +31,7 @@ RUN set -eux; \
 RUN mv /tmp/keycloak/keycloak-* /opt/keycloak && mkdir -p /opt/keycloak/data
 RUN chmod -R a+rwx /opt/keycloak
 
-ENV LANG en_US.UTF-8
+ENV LANG=en_US.UTF-8
 RUN dnf install -y java-17-openjdk-headless glibc-langpack-en
 
 RUN echo "keycloak:x:0:root" >> /etc/group && \
@@ -40,7 +40,6 @@ RUN echo "keycloak:x:0:root" >> /etc/group && \
 WORKDIR /opt/keycloak
 # for demonstration purposes only, please make sure to use proper certificates in production instead
 RUN keytool -genkeypair -storepass password -storetype PKCS12 -keyalg RSA -keysize 2048 -dname "CN=server" -alias server -ext "SAN:c=DNS:localhost,IP:127.0.0.1" -keystore conf/server.keystore
-RUN /opt/keycloak/bin/kc.sh build
 
 
 ARG CEDAR_MAVEN_VERSION
@@ -71,10 +70,13 @@ RUN n=0; \
     done
 RUN mvn org.apache.maven.plugins:maven-dependency-plugin:3.5.0:copy -Dartifact=org.metadatacenter:cedar-keycloak-event-listener:${CEDAR_VERSION}:jar -DoutputDirectory=/opt/keycloak/providers -Dmdep.useBaseVersion=true
 
+RUN /opt/keycloak/bin/kc.sh build --db=mysql --health-enabled=true --metrics-enabled=true
+
+ADD scripts/initialize-realm.py /opt/keycloak/
 ADD scripts/wait-and-init-mysql.py /opt/keycloak/
 ADD scripts/docker-entrypoint.sh /opt/keycloak/
 
-ENV KEYCLOAK_STATE_PATH /opt/keycloak/data/state
+ENV KEYCLOAK_STATE_PATH=/opt/keycloak/data/state
 
 RUN mkdir $KEYCLOAK_STATE_PATH && chown -R keycloak $KEYCLOAK_STATE_PATH
 
