@@ -32,7 +32,7 @@ RUN mv /tmp/keycloak/keycloak-* /opt/keycloak && mkdir -p /opt/keycloak/data
 RUN chmod -R a+rwx /opt/keycloak
 
 ENV LANG=en_US.UTF-8
-RUN dnf install -y java-17-openjdk-headless glibc-langpack-en
+RUN dnf install -y java-21-openjdk-headless glibc-langpack-en
 
 RUN echo "keycloak:x:0:root" >> /etc/group && \
     echo "keycloak:x:1000:0:keycloak user:/opt/keycloak:/sbin/nologin" >> /etc/passwd
@@ -49,7 +49,7 @@ RUN dnf -y install python3
 RUN dnf -y install python3-PyMySQL
 RUN dnf -y install nc maven
 
-RUN alternatives --display java | grep 'family java-17-openjdk' | awk '{print $4}' | xargs alternatives --set java
+RUN alternatives --display java | grep 'family java-21-openjdk' | awk '{print $4}' | xargs alternatives --set java
 
 ADD config/m2/settings.xml /root/.m2/
 ADD config/themes/cedar-03 /opt/keycloak/themes/cedar-03

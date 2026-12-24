@@ -1,4 +1,4 @@
-FROM eclipse-temurin:17.0.20_8-jre-ubi9-minimal
+FROM eclipse-temurin:21.0.13.1_2-jre-ubi9-minimal
 
 # Runtime only. Maven — and the full JDK its RPM drags in — lives in the throwaway jar-fetch
 # stage of each consumer's build, never in a served image. Nothing the entrypoints, wait
@@ -6,9 +6,8 @@ FROM eclipse-temurin:17.0.20_8-jre-ubi9-minimal
 # to carry; the health checks use the base's own curl.
 RUN microdnf -y update && microdnf clean all
 
-# Java 17 still derives file.encoding from the locale, and this base declares none — so on a
-# POSIX/C-locale host every non-ASCII character in a request body decoded through a default-charset
-# reader became U+FFFD before it was stored. The application pins UTF-8 at each site it controls;
-# this closes the same hole for anything that reads the platform default.
+# Java 21 decodes file contents and request bodies as UTF-8 whatever the locale. It still takes the
+# encoding of file names and of standard output from the locale, and this base declares none, so a
+# non-ASCII character in either would be lost.
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
