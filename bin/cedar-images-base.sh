@@ -55,7 +55,7 @@ export MONGO_VERSION=8.0.38
 # renovate: datasource=docker depName=mysql
 export MYSQL_VERSION=8.4.11
 # renovate: datasource=docker depName=neo4j
-export NEO4J_VERSION=5.26.32
+export NEO4J_VERSION=5.26.35
 # renovate: datasource=docker depName=redis
 export REDIS_VERSION=7.2.7
 # renovate: datasource=docker depName=opensearchproject/opensearch
