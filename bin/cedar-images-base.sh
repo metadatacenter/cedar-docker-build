@@ -10,8 +10,8 @@ export CEDAR_IMAGE_PREFIX="${CEDAR_IMAGE_PREFIX:-metadatacenter}"
 # and legacy builds retain one prefix because this defaults to the runtime prefix.
 export CEDAR_BASE_IMAGE_PREFIX="${CEDAR_BASE_IMAGE_PREFIX:-${CEDAR_IMAGE_PREFIX}}"
 
-export IMAGE_VERSION=3.0.12
-export CEDAR_MAVEN_VERSION=3.0.12
+export IMAGE_VERSION=3.0.13
+export CEDAR_MAVEN_VERSION=3.0.13
 # A completed immutable train overrides the compatibility development tag. cedarcli sets this for
 # ordinary published-artifact builds; --local deliberately leaves the snapshot tag in place.
 if [ -n "${CEDAR_TRAIN_VERSION:-}" ]; then
@@ -24,14 +24,14 @@ fi
 # published, otherwise a commit-specific prerelease produced by
 # `cedar-development/ops/build/publish-frontend-package.sh`. Never replace these with the moving `dev`
 # dist-tag. These inputs identify the exact source payload assembled into each image.
-export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=3.0.12
-export CEDAR_WORKSPACE_NPM_VERSION=3.0.12
-export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=3.0.12
-export CEDAR_OPENVIEW_NPM_VERSION=3.0.12
-export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.52
-export CEDAR_CONTENT_NPM_VERSION=3.0.12
-export CEDAR_MONITORING_NPM_VERSION=3.0.12
-export CEDAR_BRIDGING_NPM_VERSION=3.0.12
+export CEDAR_TEMPLATE_EDITOR_NPM_VERSION=3.0.13
+export CEDAR_WORKSPACE_NPM_VERSION=3.0.13
+export CEDAR_TEMPLATE_DESIGNER_NPM_VERSION=3.0.13
+export CEDAR_OPENVIEW_NPM_VERSION=3.0.13
+export CEDAR_OPENVIEW_CEE_NPM_VERSION=2.0.53
+export CEDAR_CONTENT_NPM_VERSION=3.0.13
+export CEDAR_MONITORING_NPM_VERSION=3.0.13
+export CEDAR_BRIDGING_NPM_VERSION=3.0.13
 # The registry those packages, and the shared components they depend on, are installed from.
 # Nexus removes a prerelease from npm-cedar three days after upload and a release thirty days
 # after it. Compatibility builds use retained releases; trains supply their own registry and pins.
@@ -49,30 +49,30 @@ export CEDAR_NPM_REGISTRY=https://nexus.bmir.stanford.edu/repository/npm-cedar-r
 #
 # The `# renovate:` lines are what let Renovate maintain this file; keep them attached.
 # renovate: datasource=docker depName=mongo
-export MONGO_VERSION=8.0.38
+export MONGO_VERSION=8.0.40
 # The 8.4 LTS line, deliberately rather than the 9.x innovation line the native install drifted onto:
 # an innovation release is superseded roughly quarterly, which is the opposite of a locked version.
 # renovate: datasource=docker depName=mysql
-export MYSQL_VERSION=8.4.11
+export MYSQL_VERSION=8.4.13
 # renovate: datasource=docker depName=neo4j
-export NEO4J_VERSION=5.26.32
+export NEO4J_VERSION=5.26.35
 # renovate: datasource=docker depName=redis
-export REDIS_VERSION=7.2.7
+export REDIS_VERSION=7.2.17
 # renovate: datasource=docker depName=opensearchproject/opensearch
 export OPENSEARCH_VERSION=2.19.9
 # renovate: datasource=github-releases depName=keycloak/keycloak
-export KEYCLOAK_VERSION=26.8.2
+export KEYCLOAK_VERSION=26.8.4
 # Keycloak publishes no checksum alongside its GitHub release, so the digest is pinned here instead
 # and verified at build time. It is version-specific: change one of these two and you must change
 # the other, which is why they sit together. sha256sum of keycloak-${KEYCLOAK_VERSION}.tar.gz.
-export KEYCLOAK_SHA256=dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f
+export KEYCLOAK_SHA256=2668ac3b86df262d3ee1356ab90610606d2648ef7f0cce7b718d62be52e9f9cd
 
 # nginx is declared here for the same reason but not locked for the same one. The six above are
 # locked because moving one is a data migration; nginx holds no data, so it is pinned only so a
 # rebuild produces the same bytes, and it may move whenever someone wants it to. Eight images are
 # built on it — the reverse proxy and all seven frontends — and each used to restate the number.
 # renovate: datasource=docker depName=nginx
-export NGINX_VERSION=1.30.7
+export NGINX_VERSION=1.30.9
 
 # The OS bases, pinned to what the images were already resolving to rather than to a moving target.
 # `ubi9` carried no tag at all and `node:20-bookworm` floated within the Node 20 line, so a rebuild
