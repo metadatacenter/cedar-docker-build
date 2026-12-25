@@ -61,11 +61,11 @@ export REDIS_VERSION=7.2.7
 # renovate: datasource=docker depName=opensearchproject/opensearch
 export OPENSEARCH_VERSION=2.19.9
 # renovate: datasource=github-releases depName=keycloak/keycloak
-export KEYCLOAK_VERSION=26.8.2
+export KEYCLOAK_VERSION=26.8.4
 # Keycloak publishes no checksum alongside its GitHub release, so the digest is pinned here instead
 # and verified at build time. It is version-specific: change one of these two and you must change
 # the other, which is why they sit together. sha256sum of keycloak-${KEYCLOAK_VERSION}.tar.gz.
-export KEYCLOAK_SHA256=dd124787283918bc597628887168333465ee2a811a389e0003569e52be7e487f
+export KEYCLOAK_SHA256=2668ac3b86df262d3ee1356ab90610606d2648ef7f0cce7b718d62be52e9f9cd
 
 # nginx is declared here for the same reason but not locked for the same one. The six above are
 # locked because moving one is a data migration; nginx holds no data, so it is pinned only so a
