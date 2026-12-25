@@ -72,7 +72,7 @@ export KEYCLOAK_SHA256=2668ac3b86df262d3ee1356ab90610606d2648ef7f0cce7b718d62be5
 # rebuild produces the same bytes, and it may move whenever someone wants it to. Eight images are
 # built on it — the reverse proxy and all seven frontends — and each used to restate the number.
 # renovate: datasource=docker depName=nginx
-export NGINX_VERSION=1.30.9
+export NGINX_VERSION=1.31.11
 
 # The OS bases, pinned to what the images were already resolving to rather than to a moving target.
 # `ubi9` carried no tag at all and `node:20-bookworm` floated within the Node 20 line, so a rebuild
