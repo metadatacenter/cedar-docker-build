@@ -170,6 +170,7 @@ class RuntimeHardeningTest(unittest.TestCase):
         ).read_text()
 
         self.assertIn("exec java -XX:-UseBASE64Intrinsics ${CEDAR_JAVA_OPTS}", microservice)
+        self.assertIn("-XX:MaxRAMPercentage=65.0", microservice)
         self.assertIn('export JAVA_OPTS_APPEND="-XX:-UseBASE64Intrinsics', keycloak)
         self.assertLess(
             keycloak.index("export JAVA_OPTS_APPEND="),
@@ -193,6 +194,29 @@ class RuntimeHardeningTest(unittest.TestCase):
         self.assertRegex(java, r"^FROM eclipse-temurin:", re.MULTILINE)
         manifest = (ROOT / "bin" / "cedar-images-base.sh").read_text(encoding="utf-8")
         self.assertRegex(manifest, r"(?m)^export MAVEN_BUILDER_VERSION=\S+$")
+
+
+    def test_frontend_nginx_configs_match_esbuild_hashed_bundles_and_return_404_when_missing(self):
+        configs = sorted(ROOT.glob("cedar-frontend-*/config/default.conf"))
+        self.assertEqual(7, len(configs))
+        for cfg in configs:
+            with self.subTest(frontend=cfg.parents[1].name):
+                text = cfg.read_text(encoding="utf-8")
+                self.assertIn('location ~ "(?:\\.[0-9a-f]{16}|-[A-Z2-7]{8})\\.(js|css)$"', text)
+                self.assertIn('add_header Cache-Control "public, max-age=31536000, immutable";', text)
+                self.assertNotIn('immutable" always;', text)
+                self.assertIn("try_files $uri =404;", text)
+
+
+    def test_frontend_workspace_marks_workspace_build_entry_no_store(self):
+        cfg = (ROOT / "cedar-frontend-workspace" / "config" / "default.conf").read_text(encoding="utf-8")
+        self.assertIn("location = /workspace-build/index.html", cfg)
+        self.assertIn('add_header Cache-Control "no-store" always;', cfg)
+
+    def test_frontend_main_entrypoint_writes_build_info(self):
+        script = (ROOT / "cedar-frontend-main" / "scripts" / "docker-entrypoint.sh").read_text(encoding="utf-8")
+        self.assertIn("app/config/build-info.json", script)
+        self.assertIn("/usr/local/share/cedar-package-sha256", script)
 
 
 if __name__ == "__main__":

@@ -51,6 +51,9 @@ echo - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # writes past its buffer when handed a crafted string. The flag turns the intrinsic off for every
 # server; it comes first so CEDAR_JAVA_OPTS can override it. Drop it only once cedar-java is built
 # on a JDK that has the fix.
+# Bound JVM heap to the container memory limit instead of 25% of host VM RAM.
+# Placed before caller-provided CEDAR_JAVA_OPTS so an explicit -Xmx override wins.
+CEDAR_JAVA_OPTS="-XX:InitialRAMPercentage=20.0 -XX:MaxRAMPercentage=65.0${CEDAR_JAVA_OPTS:+ ${CEDAR_JAVA_OPTS}}"
 exec java -XX:-UseBASE64Intrinsics ${CEDAR_JAVA_OPTS} \
   -Djavax.net.ssl.trustStore="${CEDAR_TRUSTSTORE}" \
   -Djavax.net.ssl.trustStorePassword=changeit \

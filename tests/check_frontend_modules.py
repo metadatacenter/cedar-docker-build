@@ -35,7 +35,17 @@ def verify(image):
                 assert content==body, 'Static payload bytes changed'
             missing=request('cedar-mime-missing.mjs').split('\n',1)[0]
             assert ' 404 ' in missing, 'Missing module fell back to HTML: '+missing
-        print('Verified JavaScript module MIME, unchanged existing MIME types, and missing-module 404: '+image)
+            hashed=Path(directory)/'cedar-cache-probe-ABCD2345.js'
+            hashed.write_text('window.hashed=true;')
+            subprocess.run(['docker','cp',str(hashed),f'{container}:/srv/cedar/{root}/{hashed.name}'],check=True)
+            hashed_headers,hashed_body=request(hashed.name).split('\n\n',1)
+            assert re.search(r'^HTTP/\S+ 200 ',hashed_headers), hashed_headers
+            assert re.search(r'^Cache-Control:.*immutable',hashed_headers,re.M|re.I), hashed_headers
+            assert hashed_body=='window.hashed=true;'
+            missing_hashed=request('main-CACHESMK.js').split('\n\n',1)[0]
+            assert re.search(r'^HTTP/\S+ 404 ',missing_hashed), 'Missing hashed bundle fell back to HTML: '+missing_hashed
+            assert not re.search(r'^Cache-Control:.*immutable',missing_hashed,re.M|re.I), missing_hashed
+        print('Verified JavaScript module MIME, hashed bundle caching, and missing-asset 404: '+image)
     finally:
         subprocess.run(['docker','rm','--force','--volumes',container],check=True)
 
