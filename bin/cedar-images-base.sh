@@ -81,7 +81,7 @@ export NGINX_VERSION=1.30.9
 # renovate: datasource=docker depName=registry.access.redhat.com/ubi9
 export UBI9_VERSION=9.8
 # renovate: datasource=docker depName=node
-export NODE_VERSION=24.24.0
+export NODE_VERSION=26.15.1
 # renovate: datasource=docker depName=ubuntu
 export UBUNTU_VERSION=20.04
 
