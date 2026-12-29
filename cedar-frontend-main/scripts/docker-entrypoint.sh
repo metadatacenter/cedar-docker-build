@@ -28,4 +28,37 @@ echo "Executing gulp"
 
 echo "Gulp terminated, content served by Nginx"
 
+package_sha256=$(cat /usr/local/share/cedar-package-sha256)
+if [[ ! "$package_sha256" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "image carries an invalid npm package digest" >&2
+  exit 1
+fi
+
+bundle_sha256=$(
+  find app -type f ! -path 'app/config/build-info.json' -print0 \
+    | LC_ALL=C sort -z \
+    | xargs -0 sha256sum \
+    | sha256sum \
+    | cut -d' ' -f1
+)
+
+CEDAR_SOURCE_COMMIT="$CEDAR_SOURCE_COMMIT" \
+CEDAR_PACKAGE_SHA256="$package_sha256" \
+CEDAR_BUNDLE_SHA256="$bundle_sha256" \
+node <<'NODE'
+const fs = require('fs');
+
+const info = {
+  application: process.env.PACKAGE_NAME || 'cedar-template-editor',
+  version: process.env.CEDAR_VERSION,
+  versionModifier: process.env.CEDAR_VERSION_MODIFIER,
+  packageVersion: process.env.PACKAGE_VERSION,
+  packageSha256: process.env.CEDAR_PACKAGE_SHA256,
+  sourceCommit: process.env.CEDAR_SOURCE_COMMIT,
+  sourceDirty: false,
+  bundleSha256: process.env.CEDAR_BUNDLE_SHA256,
+};
+fs.writeFileSync('app/config/build-info.json', `${JSON.stringify(info, null, 2)}\n`);
+NODE
+
 exec "$@"
