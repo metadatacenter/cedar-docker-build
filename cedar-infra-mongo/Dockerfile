@@ -86,7 +86,7 @@ ENV MONGO_VERSION=${MONGO_VERSION}
 
 RUN test -n "$MONGO_VERSION" || { echo "MONGO_VERSION build argument is required"; exit 1; } \
 	&& MONGO_MAJOR="${MONGO_VERSION%.*}" \
-	&& echo "deb [ signed-by=/etc/apt/keyrings/mongodb.gpg ] http://$MONGO_REPO/apt/ubuntu focal/${MONGO_PACKAGE%-unstable}/$MONGO_MAJOR multiverse" | tee "/etc/apt/sources.list.d/${MONGO_PACKAGE%-unstable}.list"
+	&& echo "deb [ signed-by=/etc/apt/keyrings/mongodb.gpg ] https://$MONGO_REPO/apt/ubuntu focal/${MONGO_PACKAGE%-unstable}/$MONGO_MAJOR multiverse" | tee "/etc/apt/sources.list.d/${MONGO_PACKAGE%-unstable}.list"
 
 RUN set -x \
 # installing "mongodb-enterprise" pulls in "tzdata" which prompts for input
