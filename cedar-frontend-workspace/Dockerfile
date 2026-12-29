@@ -22,7 +22,7 @@ RUN set -eux; \
     test -n "$CEDAR_NPM_NEXUS_REPO"; \
     test -n "$CEDAR_WORKSPACE_NPM_VERSION"; \
     apt-get update; \
-    apt-get install -y --no-install-recommends ca-certificates curl xz-utils; \
+    apt-get install -y --no-install-recommends ca-certificates curl libatomic1 xz-utils; \
     case "$(dpkg --print-architecture)" in \
       amd64) nodearch=x64 ;; \
       arm64) nodearch=arm64 ;; \
