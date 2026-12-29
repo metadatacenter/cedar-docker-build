@@ -79,6 +79,15 @@ class RuntimeHardeningTest(unittest.TestCase):
         self.assertLessEqual(realm["accessTokenLifespan"], 300)
         self.assertLessEqual(realm["accessCodeLifespan"], 60)
 
+    def test_mongo_apt_source_uses_signed_https_only(self):
+        dockerfile = (ROOT / "cedar-infra-mongo" / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn(
+            "deb [ signed-by=/etc/apt/keyrings/mongodb.gpg ] https://$MONGO_REPO/apt/ubuntu "
+            "focal/${MONGO_PACKAGE%-unstable}/$MONGO_MAJOR multiverse",
+            dockerfile,
+        )
+        self.assertNotRegex(dockerfile, r"http://\S+/apt/ubuntu")
+
     def test_microservice_base_runs_as_fixed_non_root_user_without_dead_toolchain(self):
         dockerfile = (ROOT / "cedar-microservice" / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn("USER cedar:cedar", dockerfile)
