@@ -193,7 +193,7 @@ jobs:
           echo "version=${IMAGE_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Install Trivy CLI for full 14-image SBOM and scan pass
-        uses: aquasecurity/setup-trivy@v0.2.5
+        uses: aquasecurity/setup-trivy@v0.3.1
 
       - name: Generate CycloneDX SBOMs and scan all 14 Java-chain images
         shell: bash
