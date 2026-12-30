@@ -13,6 +13,15 @@
     {
       "id": "CVE-2025-68121",
       "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream Go 1.24.6 stdlib crypto/tls inside tianon/gosu 1.20 (latest release) in cedar-infra-mongo; gosu is a local setuid/exec entrypoint wrapper that makes no TLS or network connections.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-mongo"
+      ]
+    },
+    {
+      "id": "CVE-2025-68121",
+      "owner": "metadatacenter/cedar-platform",
       "justification": "Upstream Go stdlib inside locked mysql:8.4.13 official image; internal-only database container awaits next rehearsed MySQL 8.4 LTS patch update.",
       "expires": "2027-03-30",
       "images": [
