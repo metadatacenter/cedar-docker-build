@@ -254,16 +254,109 @@ jobs:
           path: sboms/*.cdx.json
           retention-days: 30
 
-      - name: Upload Java-chain SARIF reports
+      - name: Upload Java-chain SARIF reports artifact
         if: always()
-        shell: bash
-        run: |
-          mkdir -p sarif-upload
-          cp sarif/*.sarif sarif-upload/ 2>/dev/null || true
+        uses: actions/upload-artifact@v7
+        with:
+          name: sarif-java-chain
+          path: sarif/*.sarif
+          if-no-files-found: ignore
+          retention-days: 30
 
-      - name: Upload Java-chain SARIF to GitHub Code Scanning
-        if: always()
+      - name: Upload cedar-java SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-java.sarif') != ''
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: "sarif-upload"
-          category: "trivy-java-chain"
+          sarif_file: "sarif/trivy-cedar-java.sarif"
+          category: "trivy-image-cedar-java"
+
+      - name: Upload cedar-microservice SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-microservice.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-microservice.sarif"
+          category: "trivy-image-cedar-microservice"
+
+      - name: Upload cedar-server-artifact SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-artifact.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-artifact.sarif"
+          category: "trivy-image-cedar-server-artifact"
+
+      - name: Upload cedar-server-bridge SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-bridge.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-bridge.sarif"
+          category: "trivy-image-cedar-server-bridge"
+
+      - name: Upload cedar-server-group SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-group.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-group.sarif"
+          category: "trivy-image-cedar-server-group"
+
+      - name: Upload cedar-server-messaging SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-messaging.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-messaging.sarif"
+          category: "trivy-image-cedar-server-messaging"
+
+      - name: Upload cedar-server-monitor SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-monitor.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-monitor.sarif"
+          category: "trivy-image-cedar-server-monitor"
+
+      - name: Upload cedar-server-openview SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-openview.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-openview.sarif"
+          category: "trivy-image-cedar-server-openview"
+
+      - name: Upload cedar-server-repo SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-repo.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-repo.sarif"
+          category: "trivy-image-cedar-server-repo"
+
+      - name: Upload cedar-server-resource SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-resource.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-resource.sarif"
+          category: "trivy-image-cedar-server-resource"
+
+      - name: Upload cedar-server-terminology SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-terminology.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-terminology.sarif"
+          category: "trivy-image-cedar-server-terminology"
+
+      - name: Upload cedar-server-user SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-user.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-user.sarif"
+          category: "trivy-image-cedar-server-user"
+
+      - name: Upload cedar-server-worker SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-server-worker.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-server-worker.sarif"
+          category: "trivy-image-cedar-server-worker"
+
+      - name: Upload cedar-admin-tool SARIF to GitHub Code Scanning
+        if: always() && hashFiles('sarif/trivy-cedar-admin-tool.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "sarif/trivy-cedar-admin-tool.sarif"
+          category: "trivy-image-cedar-admin-tool"
