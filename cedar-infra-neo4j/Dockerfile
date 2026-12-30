@@ -3,7 +3,8 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG NEO4J_VERSION
-FROM neo4j:${NEO4J_VERSION}-community
+ARG NEO4J_DIGEST
+FROM neo4j:${NEO4J_VERSION}-community@${NEO4J_DIGEST}
 
 # No apt here. The base image is Debian bullseye, whose security suite's Release file expired on
 # 2026-09-07, and `apt-get update` treats an expired Release as fatal — it stopped every build of

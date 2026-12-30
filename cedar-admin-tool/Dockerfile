@@ -25,11 +25,12 @@ ENV CADIR=${CEDAR_HOME}/ca/
 RUN mkdir -p ${CADIR}
 VOLUME ${CADIR}
 
-RUN microdnf update -y
 # Maven fetches the admin-tool jar at build time; this optional operator image keeps it,
 # unlike the served microservices, whose runtime images no longer carry it.
-RUN microdnf install -y vim iputils hostname maven
-RUN microdnf clean all
+# Base-image patches arrive via digest bumps rather than blanket microdnf upgrades.
+RUN microdnf install -y --nodocs vim iputils hostname maven && \
+    microdnf clean all && \
+    rm -rf /var/cache/yum /var/cache/dnf
 
 ADD config/m2/settings.xml /root/.m2/
 
@@ -38,6 +39,6 @@ RUN echo 'alias cedarat="/cedar/app/cedarat.sh"' >> ~/.bashrc
 # Empty unless bin/stage-local-jar.sh has staged a locally built jar here.
 COPY local/ ${CEDAR_HOME}/local/
 
-RUN ${CEDAR_HOME}/install_deps.sh
+RUN ${CEDAR_HOME}/install_deps.sh && rm -rf /root/.m2/repository
 
 CMD ["bash", "-C", "/cedar/docker-entrypoint.sh"]

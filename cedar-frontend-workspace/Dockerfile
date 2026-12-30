@@ -1,10 +1,13 @@
 # check=skip=InvalidDefaultArgInFrom
 ARG NGINX_VERSION
-FROM nginx:${NGINX_VERSION}
+ARG NGINX_DIGEST
+FROM nginx:${NGINX_VERSION}@${NGINX_DIGEST}
 
 COPY cedar-build-manifest.json /usr/local/share/cedar-build-manifest.json
 
 ARG NODE_VERSION
+ARG NODE_LINUX_AMD64_SHA256
+ARG NODE_LINUX_ARM64_SHA256
 ARG CEDAR_WORKSPACE_NPM_VERSION
 
 ARG CEDAR_NPM_REGISTRY
@@ -24,17 +27,17 @@ RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl libatomic1 xz-utils; \
     case "$(dpkg --print-architecture)" in \
-      amd64) nodearch=x64 ;; \
-      arm64) nodearch=arm64 ;; \
+      amd64) nodearch=x64; expected_sha="$NODE_LINUX_AMD64_SHA256" ;; \
+      arm64) nodearch=arm64; expected_sha="$NODE_LINUX_ARM64_SHA256" ;; \
       *) echo "unsupported architecture: $(dpkg --print-architecture)"; exit 1 ;; \
     esac; \
+    echo "$expected_sha" | grep -Eq '^[0-9a-f]{64}$'; \
     tarball="node-v${NODE_VERSION}-linux-${nodearch}.tar.xz"; \
     cd /tmp; \
     curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_VERSION}/${tarball}"; \
-    curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"; \
-    grep " ${tarball}\$" SHASUMS256.txt | sha256sum -c -; \
+    printf '%s  %s\n' "$expected_sha" "$tarball" | sha256sum -c -; \
     tar -xJf "$tarball" -C /usr/local --strip-components=1 --no-same-owner; \
-    rm "$tarball" SHASUMS256.txt; \
+    rm "$tarball"; \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv/cedar/cedar-workspace

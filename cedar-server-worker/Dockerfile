@@ -2,6 +2,7 @@
 ARG CEDAR_IMAGE_PREFIX=metadatacenter
 ARG CEDAR_DOCKER_VERSION
 ARG MAVEN_BUILDER_VERSION
+ARG MAVEN_BUILDER_DIGEST
 
 # The jar is fetched from Nexus with Maven in a stage the runtime image never keeps, so the
 # served image carries neither Maven nor the JDK its RPM drags in.
@@ -10,7 +11,7 @@ FROM ${CEDAR_IMAGE_PREFIX}/cedar-microservice:${CEDAR_DOCKER_VERSION} AS cedar-r
 # --build-context maven-seed=<dir>, restored from its own cache, so Maven fetches its plugin once a
 # train rather than once an image.
 FROM scratch AS maven-seed
-FROM maven:${MAVEN_BUILDER_VERSION} AS jarfetch
+FROM maven:${MAVEN_BUILDER_VERSION}@${MAVEN_BUILDER_DIGEST} AS jarfetch
 ARG CEDAR_MAVEN_VERSION
 ENV CEDAR_HOME=/cedar
 ENV HOME=${CEDAR_HOME}

@@ -3,7 +3,8 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG NGINX_VERSION
-FROM nginx:${NGINX_VERSION}
+ARG NGINX_DIGEST
+FROM nginx:${NGINX_VERSION}@${NGINX_DIGEST}
 
 COPY cedar-build-manifest.json /usr/local/share/cedar-build-manifest.json
 
@@ -20,11 +21,10 @@ ADD scripts/docker-entrypoint.sh /
 # Add nginx config
 ADD config/*.conf /etc/nginx/conf.d/
 
-# Update and install curl
-RUN \
-apt-get update && \
-apt-get install -y apt-utils && \
-apt-get install -y curl jq
+# Install runtime utilities without recommended extras and clear apt lists in the same layer
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl jq && \
+    rm -rf /var/lib/apt/lists/*
 
 ENV CEDAR_HOME=/srv/cedar
 ENV CEDAR_FRONTEND_HOME=${CEDAR_HOME}/${PACKAGE_NAME}/

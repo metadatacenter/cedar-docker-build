@@ -107,7 +107,7 @@ class RuntimeHardeningTest(unittest.TestCase):
             with self.subTest(dockerfile=dockerfile.parent.name):
                 text = dockerfile.read_text(encoding="utf-8")
                 self.assertIn("AS jarfetch", text)
-                self.assertIn("FROM maven:${MAVEN_BUILDER_VERSION} AS jarfetch", text)
+                self.assertIn("FROM maven:${MAVEN_BUILDER_VERSION}@${MAVEN_BUILDER_DIGEST} AS jarfetch", text)
                 self.assertNotRegex(text, r"microdnf[^\n]*install[^\n]*\bmaven\b")
                 self.assertIn(
                     "COPY --from=jarfetch --chown=cedar:cedar",

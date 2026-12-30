@@ -3,7 +3,8 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG UBI9_VERSION
-FROM registry.access.redhat.com/ubi9:${UBI9_VERSION}
+ARG UBI9_DIGEST
+FROM registry.access.redhat.com/ubi9:${UBI9_VERSION}@${UBI9_DIGEST}
 
 # Declared in bin/cedar-images-base.sh and supplied by `cedarcli docker build`. No default: a build
 # that was not given a version fails rather than silently choosing one.
@@ -13,7 +14,10 @@ ARG KEYCLOAK_DIST=https://github.com/keycloak/keycloak/releases/download/$KEYCLO
 # Declared beside KEYCLOAK_VERSION in bin/cedar-images-base.sh, because the two must move together.
 ARG KEYCLOAK_SHA256
 
-RUN dnf install -y tar gzip
+RUN dnf install -y --setopt=install_weak_deps=False \
+      tar gzip java-21-openjdk-headless glibc-langpack-en python3 python3-PyMySQL nc maven && \
+    dnf clean all && \
+    rm -rf /var/cache/dnf
 
 # This used to be `ADD $KEYCLOAK_DIST`, which downloads but cannot verify. Keycloak publishes no
 # checksum next to its release, so the digest is pinned in the manifest and checked here: the build
@@ -32,7 +36,6 @@ RUN mv /tmp/keycloak/keycloak-* /opt/keycloak && mkdir -p /opt/keycloak/data
 RUN chmod -R a+rwx /opt/keycloak
 
 ENV LANG=en_US.UTF-8
-RUN dnf install -y java-21-openjdk-headless glibc-langpack-en
 
 RUN echo "keycloak:x:0:root" >> /etc/group && \
     echo "keycloak:x:1000:0:keycloak user:/opt/keycloak:/sbin/nologin" >> /etc/passwd
@@ -44,10 +47,6 @@ RUN keytool -genkeypair -storepass password -storetype PKCS12 -keyalg RSA -keysi
 
 ARG CEDAR_MAVEN_VERSION
 ENV CEDAR_VERSION=${CEDAR_MAVEN_VERSION}
-
-RUN dnf -y install python3
-RUN dnf -y install python3-PyMySQL
-RUN dnf -y install nc maven
 
 RUN alternatives --display java | grep 'family java-21-openjdk' | awk '{print $4}' | xargs alternatives --set java
 
@@ -67,8 +66,9 @@ RUN n=0; \
       if [ "$n" -ge 5 ]; then exit 1; fi; \
       echo "Fetching the listener jar failed; trying again in $((n * 20)) s"; \
       sleep $((n * 20)); \
-    done
-RUN mvn org.apache.maven.plugins:maven-dependency-plugin:3.5.0:copy -Dartifact=org.metadatacenter:cedar-keycloak-event-listener:${CEDAR_VERSION}:jar -DoutputDirectory=/opt/keycloak/providers -Dmdep.useBaseVersion=true
+    done && \
+    mvn org.apache.maven.plugins:maven-dependency-plugin:3.5.0:copy -Dartifact=org.metadatacenter:cedar-keycloak-event-listener:${CEDAR_VERSION}:jar -DoutputDirectory=/opt/keycloak/providers -Dmdep.useBaseVersion=true && \
+    rm -rf /root/.m2/repository
 
 RUN /opt/keycloak/bin/kc.sh build --db=mysql --health-enabled=true --metrics-enabled=true
 

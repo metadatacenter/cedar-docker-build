@@ -5,7 +5,8 @@
 # repository as unsigned, so the build failed in its second layer. The image is Debian-based, so the
 # Node install below is unaffected. None of the dynamic modules the old block added are used.
 ARG NGINX_VERSION
-FROM nginx:${NGINX_VERSION}
+ARG NGINX_DIGEST
+FROM nginx:${NGINX_VERSION}@${NGINX_DIGEST}
 
 COPY cedar-build-manifest.json /usr/local/share/cedar-build-manifest.json
 
@@ -22,31 +23,31 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 USER root
 
-# Update and install curl
-RUN \
-apt-get update && \
-apt-get install -y apt-utils && \
-apt-get install -y curl xz-utils
+# Install runtime utilities without recommended extras and clear apt lists in the same layer
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl xz-utils && \
+    rm -rf /var/lib/apt/lists/*
 
 # Node used to arrive as `curl -sL https://deb.nodesource.com/setup_16.x | bash -`: whatever that URL
-# returned ran as root at build time, unverified. Take the official distribution instead and check it
-# against the SHASUMS256.txt nodejs.org publishes beside it, so a build either gets the bytes upstream
-# published or fails.
+# returned ran as root at build time, unverified. Take the official distribution instead and verify
+# it against the pinned SHA-256 checksum from bin/cedar-images-base.sh so a build gets exact bytes.
 ARG NODE_FRONTEND_VERSION
+ARG NODE_FRONTEND_LINUX_AMD64_SHA256
+ARG NODE_FRONTEND_LINUX_ARM64_SHA256
 RUN set -eux; \
     test -n "$NODE_FRONTEND_VERSION" || { echo "NODE_FRONTEND_VERSION build argument is required"; exit 1; }; \
     case "$(dpkg --print-architecture)" in \
-      amd64) nodearch=x64 ;; \
-      arm64) nodearch=arm64 ;; \
+      amd64) nodearch=x64; expected_sha="$NODE_FRONTEND_LINUX_AMD64_SHA256" ;; \
+      arm64) nodearch=arm64; expected_sha="$NODE_FRONTEND_LINUX_ARM64_SHA256" ;; \
       *) echo "unsupported architecture: $(dpkg --print-architecture)"; exit 1 ;; \
     esac; \
+    echo "$expected_sha" | grep -Eq '^[0-9a-f]{64}$'; \
     tarball="node-v${NODE_FRONTEND_VERSION}-linux-${nodearch}.tar.xz"; \
     cd /tmp; \
     curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/${tarball}"; \
-    curl -fsSLO --retry 5 --retry-delay 10 --retry-connrefused "https://nodejs.org/dist/v${NODE_FRONTEND_VERSION}/SHASUMS256.txt"; \
-    grep " ${tarball}\$" SHASUMS256.txt | sha256sum -c -; \
+    printf '%s  %s\n' "$expected_sha" "${tarball}" | sha256sum -c -; \
     tar -xJf "${tarball}" -C /usr/local --strip-components=1 --no-same-owner; \
-    rm "${tarball}" SHASUMS256.txt; \
+    rm "${tarball}"; \
     node --version; \
     npm --version
 

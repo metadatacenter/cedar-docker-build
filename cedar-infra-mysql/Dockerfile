@@ -7,7 +7,8 @@
 # abandoned in January 2023 with 8.0.32 as its final tag — so the pin could not move at all without
 # changing repository, which is why it never did.
 ARG MYSQL_VERSION
-FROM mysql:${MYSQL_VERSION}
+ARG MYSQL_DIGEST
+FROM mysql:${MYSQL_VERSION}@${MYSQL_DIGEST}
 
 ADD scripts/docker-entrypoint-wrapper.sh /
 

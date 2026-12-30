@@ -3,7 +3,8 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG OPENSEARCH_VERSION
-FROM opensearchproject/opensearch:${OPENSEARCH_VERSION}
+ARG OPENSEARCH_DIGEST
+FROM opensearchproject/opensearch:${OPENSEARCH_VERSION}@${OPENSEARCH_DIGEST}
 
 # CEDAR runs OpenSearch with the security plugin off, which the compose stacks set through
 # plugins.security.disabled. From 2.12 that setting alone is not enough: the entrypoint runs the

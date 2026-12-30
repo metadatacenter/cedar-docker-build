@@ -11,9 +11,9 @@ ENV CEDAR_VERSION=${CEDAR_MAVEN_VERSION}
 
 ENV CEDAR_USER_HTTP_PORT=9005
 
-RUN microdnf -y update && \
-    microdnf -y install python3 python3-pip && \
-    microdnf clean all
+RUN microdnf -y install --nodocs python3 python3-pip && \
+    microdnf clean all && \
+    rm -rf /var/cache/yum /var/cache/dnf
 
 ENV VIRTUAL_ENV=${CEDAR_HOME}/cedar-env
 RUN python3 -m venv $VIRTUAL_ENV

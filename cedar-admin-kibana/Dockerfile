@@ -10,7 +10,8 @@
 # than a version of its own. It sat at 1.3.6 while the server moved to 2.19.1, which no check
 # would have caught: sharing the declaration makes the pair structural instead.
 ARG OPENSEARCH_VERSION
-FROM opensearchproject/opensearch-dashboards:${OPENSEARCH_VERSION}
+ARG OPENSEARCH_DASHBOARDS_DIGEST
+FROM opensearchproject/opensearch-dashboards:${OPENSEARCH_VERSION}@${OPENSEARCH_DASHBOARDS_DIGEST}
 
 # cedar-infra-opensearch runs with plugins.security.disabled=true, so the matching dashboards
 # security plugin has to go or startup fails looking for a security backend.

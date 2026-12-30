@@ -1,0 +1,366 @@
+name: Scheduled 31-Image Builds
+
+# Exercises all 31 Dockerfiles against their real upstream bases on a fixed schedule so base-image
+# rot, expired OS package repositories, withdrawn tags, or moved digests are caught immediately
+# rather than mid-train.
+on:
+  schedule:
+    - cron: "19 6 */2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: cedar-docker-build-scheduled-builds
+  cancel-in-progress: false
+
+env:
+  ISSUE_TITLE: "Scheduled 31-image Docker build failed"
+
+jobs:
+  resolve-base-digests:
+    name: Resolve external base digests for all 31 images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run repository reproducibility and exception checks
+        run: |
+          python3 bin/trivy_exceptions.py validate
+          python3 tests/run_unittest.py discover -s tests -p 'test_*.py'
+
+      - name: Resolve remote manifest digests for all 31 Dockerfiles
+        id: digests
+        shell: bash
+        run: |
+          set +e
+          python3 bin/report_base_digests.py \
+            --json-out base-digests.json \
+            --markdown-out base-digests.md \
+            --fail-on-error
+          status=$?
+          echo "status=${status}" >> "$GITHUB_OUTPUT"
+          if [ -f base-digests.md ]; then
+            cat base-digests.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "${status}"
+
+      - name: Upload resolved base-digest report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: base-image-digests
+          path: |
+            base-digests.json
+            base-digests.md
+          retention-days: 90
+
+  java-chain:
+    name: Build Java base chain and 12 Java images
+    needs: resolve-base-digests
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build cedar-java, cedar-microservice, 11 servers, and cedar-admin-tool
+        shell: bash
+        run: |
+          set -uo pipefail
+          source bin/cedar-images-base.sh
+          mkdir -p build-results
+
+          record_result() {
+            local img="$1" status="$2"
+            python3 - "$img" "$status" "build-results/${img}.json" <<'PY'
+          import json, sys
+          with open(sys.argv[3], "w", encoding="utf-8") as fh:
+              json.dump({"image": sys.argv[1], "status": sys.argv[2]}, fh)
+          PY
+          }
+
+          # Pull external bases explicitly so local cedar-java/cedar-microservice stay resolvable.
+          docker pull "maven:${MAVEN_BUILDER_VERSION}@${MAVEN_BUILDER_DIGEST}"
+
+          failed=""
+          build_base() {
+            local img="$1" extra="$2"
+            echo "::group::${img}"
+            if docker build --no-cache ${extra} $(cedar_server_build_args) \
+                -t "${CEDAR_IMAGE_PREFIX}/${img}:${IMAGE_VERSION}" "${img}"; then
+              record_result "${img}" "passed"
+              echo "::endgroup::"
+              return 0
+            else
+              record_result "${img}" "failed"
+              failed="${failed} ${img}"
+              echo "::endgroup::"
+              return 1
+            fi
+          }
+
+          if build_base cedar-java "--pull"; then
+            build_base cedar-microservice "" || true
+          fi
+
+          for image in "${CEDAR_DOCKER_IMAGES[@]}"; do
+            case "${image}" in
+              cedar-server-*|cedar-admin-tool)
+                echo "::group::${image}"
+                if docker build --no-cache $(cedar_server_build_args) \
+                    -t "${CEDAR_IMAGE_PREFIX}/${image}:${IMAGE_VERSION}" "${image}"; then
+                  record_result "${image}" "passed"
+                else
+                  record_result "${image}" "failed"
+                  failed="${failed} ${image}"
+                fi
+                echo "::endgroup::"
+                ;;
+            esac
+          done
+
+          if [ -n "${failed}" ]; then
+            echo "Failed Java-chain images:${failed}"
+            exit 1
+          fi
+
+      - name: Upload Java-chain build results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scheduled-results-java-chain
+          path: build-results/*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  standalone:
+    name: Build ${{ matrix.image }}
+    needs: resolve-base-digests
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - cedar-infra-keycloak
+          - cedar-infra-mongo
+          - cedar-infra-mysql
+          - cedar-infra-neo4j
+          - cedar-infra-nginx
+          - cedar-infra-opensearch
+          - cedar-infra-redis-persistent
+          - cedar-admin-kibana
+          - cedar-admin-phpmyadmin
+          - cedar-admin-redis-commander
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build against real base without cache
+        shell: bash
+        run: |
+          set -uo pipefail
+          source bin/cedar-images-base.sh
+          mkdir -p build-results
+          if docker build --no-cache --pull $(cedar_server_build_args) \
+              -t "${CEDAR_IMAGE_PREFIX}/${{ matrix.image }}:${IMAGE_VERSION}" "${{ matrix.image }}"; then
+            printf '{"image":"%s","status":"passed"}\n' "${{ matrix.image }}" > "build-results/${{ matrix.image }}.json"
+          else
+            printf '{"image":"%s","status":"failed"}\n' "${{ matrix.image }}" > "build-results/${{ matrix.image }}.json"
+            exit 1
+          fi
+
+      - name: Upload build result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scheduled-results-${{ matrix.image }}
+          path: build-results/*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  frontends:
+    name: Build ${{ matrix.image }}
+    needs: resolve-base-digests
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - cedar-frontend-main
+          - cedar-frontend-bridging
+          - cedar-frontend-content
+          - cedar-frontend-monitoring
+          - cedar-frontend-openview
+          - cedar-frontend-workspace
+          - cedar-frontend-template-designer
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build and verify frontend image without cache
+        shell: bash
+        run: |
+          set -uo pipefail
+          source bin/cedar-images-base.sh
+          mkdir -p build-results
+          ref="${CEDAR_IMAGE_PREFIX}/${{ matrix.image }}:${IMAGE_VERSION}"
+          status="passed"
+          if ! docker build --no-cache --pull $(cedar_server_build_args) -t "${ref}" "${{ matrix.image }}"; then
+            status="failed"
+          fi
+          if [ "${status}" = "passed" ]; then
+            case "${{ matrix.image }}" in
+              cedar-frontend-openview|cedar-frontend-monitoring|cedar-frontend-bridging)
+                python3 tests/check_angular_image.py "${ref}" || status="failed"
+                ;;
+            esac
+          fi
+          if [ "${status}" = "passed" ] && [ "${{ matrix.image }}" != "cedar-frontend-main" ]; then
+            python3 tests/check_frontend_modules.py "${ref}" || status="failed"
+          fi
+          printf '{"image":"%s","status":"%s"}\n' "${{ matrix.image }}" "${status}" > "build-results/${{ matrix.image }}.json"
+          [ "${status}" = "passed" ]
+
+      - name: Upload build result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scheduled-results-${{ matrix.image }}
+          path: build-results/*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  report:
+    name: Attribute failures and report scheduled status
+    needs: [resolve-base-digests, java-chain, standalone, frontends]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download digest report and per-image results
+        uses: actions/download-artifact@v5
+        with:
+          path: collected
+          merge-multiple: true
+
+      - name: Build failure attribution summary
+        id: summarize
+        shell: bash
+        env:
+          DIGEST_RESULT: ${{ needs.resolve-base-digests.result }}
+          JAVA_RESULT: ${{ needs.java-chain.result }}
+          STANDALONE_RESULT: ${{ needs.standalone.result }}
+          FRONTENDS_RESULT: ${{ needs.frontends.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          collected = Path("collected")
+          results = {}
+          for path in sorted(collected.glob("*.json")):
+              if path.name == "base-digests.json":
+                  continue
+              try:
+                  entry = json.loads(path.read_text(encoding="utf-8"))
+                  if "image" in entry and "status" in entry:
+                      results[entry["image"]] = entry["status"]
+              except Exception:
+                  pass
+
+          digest_report = {}
+          digest_path = collected / "base-digests.json"
+          if digest_path.is_file():
+              digest_report = json.loads(digest_path.read_text(encoding="utf-8"))
+
+          by_image = {item["image"]: item for item in digest_report.get("images", [])}
+          all_images = [item["image"] for item in digest_report.get("images", [])] or sorted(results)
+
+          failed = [img for img in all_images if results.get(img) != "passed"]
+          job_states = {
+              "resolve-base-digests": os.environ["DIGEST_RESULT"],
+              "java-chain": os.environ["JAVA_RESULT"],
+              "standalone": os.environ["STANDALONE_RESULT"],
+              "frontends": os.environ["FRONTENDS_RESULT"],
+          }
+          overall_failed = bool(failed) or any(state != "success" for state in job_states.values())
+
+          lines = [
+              "## Scheduled 31-Image Build Report",
+              "",
+              f"- **Workflow run:** {os.environ['RUN_URL']}",
+              f"- **Jobs:** " + ", ".join(f"{k}={v}" for k, v in job_states.items()),
+              f"- **Images passed:** {len(all_images) - len(failed)}/{len(all_images)}",
+              "",
+          ]
+          if failed:
+              lines.extend([
+                  "### Failed or Missing Images",
+                  "",
+                  "| Image | Build Status | External Base(s) | Resolved Digest(s) |",
+                  "| --- | --- | --- | --- |",
+              ])
+              for img in failed:
+                  info = by_image.get(img, {})
+                  ext = info.get("externalBases", [])
+                  tags = ", ".join(f"`{b['tag']}`" for b in ext) or "—"
+                  digests = ", ".join(f"`{(b.get('resolvedDigest') or b.get('pinnedDigest') or 'unresolved')[:19]}`" for b in ext) or "—"
+                  lines.append(f"| `{img}` | {results.get(img, 'not-run')} | {tags} | {digests} |")
+              lines.append("")
+          else:
+              lines.append("All 31 images built cleanly against their real upstream bases.")
+              lines.append("")
+
+          summary_text = "\n".join(lines)
+          Path("scheduled-summary.md").write_text(summary_text, encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write(summary_text + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"failed={'true' if overall_failed else 'false'}\n")
+          PY
+
+      - name: Upload consolidated failure attribution summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scheduled-build-summary
+          path: scheduled-summary.md
+          retention-days: 90
+
+      - name: Open or update deduplicated issue on failure
+        if: steps.summarize.outputs.failed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file scheduled-summary.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body-file scheduled-summary.md
+          fi
+
+      - name: Close open failure issue once all 31 images build cleanly
+        if: steps.summarize.outputs.failed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" \
+              --comment "All 31 Docker images built cleanly in ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}."
+          fi
+
+      - name: Fail workflow when any image or digest check failed
+        if: steps.summarize.outputs.failed == 'true'
+        run: exit 1

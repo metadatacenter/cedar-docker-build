@@ -11,7 +11,8 @@
 # the access and error log symlinks to stdout and stderr, and STOPSIGNAL SIGQUIT all come with the
 # official image.
 ARG NGINX_VERSION
-FROM nginx:${NGINX_VERSION}
+ARG NGINX_DIGEST
+FROM nginx:${NGINX_VERSION}@${NGINX_DIGEST}
 
 COPY scripts/docker-entrypoint.sh /
 
