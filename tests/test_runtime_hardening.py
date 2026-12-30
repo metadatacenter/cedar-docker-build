@@ -154,6 +154,41 @@ class RuntimeHardeningTest(unittest.TestCase):
                     "nginx's cache and the app home must belong to the unprivileged user",
                 )
 
+    def test_infra_nginx_runs_unprivileged(self):
+        dockerfile = (ROOT / "cedar-infra-nginx" / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("USER nginx:nginx", dockerfile)
+        self.assertIn("pid /tmp/nginx.pid;", dockerfile)
+        self.assertIn("rm -f /etc/nginx/conf.d/default.conf", dockerfile)
+        self.assertIn("EXPOSE 8080 8443", dockerfile)
+        self.assertNotIn("EXPOSE 80 443", dockerfile)
+        self.assertRegex(
+            dockerfile,
+            r"chown -R nginx:nginx [^\n]*/var/cache/nginx",
+            "nginx's cache, config, and log directories must belong to the unprivileged user",
+        )
+        global_conf = (
+            ROOT / "cedar-infra-nginx" / "config" / "config-cedar-global.inc.conf"
+        ).read_text(encoding="utf-8")
+        self.assertRegex(global_conf, r"port_in_redirect\s+off;")
+        self.assertIn("map $server_port $cedar_forwarded_port", global_conf)
+        self.assertRegex(
+            global_conf,
+            r"proxy_set_header\s+X-Forwarded-Port\s+\$cedar_forwarded_port;",
+        )
+        vhosts = [
+            path
+            for path in sorted((ROOT / "cedar-infra-nginx" / "config").glob("*.inc.conf"))
+            if path.name not in ("config-cedar-global.inc.conf", "module-geo.inc.conf")
+        ]
+        self.assertEqual(21, len(vhosts))
+        for vhost in vhosts:
+            with self.subTest(vhost=vhost.name):
+                text = vhost.read_text(encoding="utf-8")
+                self.assertRegex(text, r"listen\s+8080;")
+                self.assertRegex(text, r"listen\s+8443 ssl;")
+                self.assertNotRegex(text, r"listen\s+80;")
+                self.assertNotRegex(text, r"listen\s+443 ssl;")
+
     def test_no_server_downgrades_the_shared_redis_client(self):
         for dockerfile in sorted(ROOT.glob("cedar-server-*/Dockerfile")):
             with self.subTest(dockerfile=dockerfile.parent.name):

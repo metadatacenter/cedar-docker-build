@@ -55,4 +55,20 @@ sed -i 's/<cedar.CEDAR_FRONTEND_BRIDGING_HOST>/'${CEDAR_FRONTEND_BRIDGING_HOST}'
 sed -i 's/<cedar.CEDAR_FRONTEND_WORKSPACE_HOST>/'${CEDAR_FRONTEND_WORKSPACE_HOST}'/g' /etc/nginx/conf.d/frontend-*.inc.conf
 sed -i 's/<cedar.CEDAR_FRONTEND_DESIGNER_HOST>/'${CEDAR_FRONTEND_DESIGNER_HOST}'/g' /etc/nginx/conf.d/frontend-*.inc.conf
 
+# When the container network namespace permits unprivileged binding of ports 80/443
+# (net.ipv4.ip_unprivileged_port_start<=80), also listen on 80 and 443 so in-network
+# cedarnet callers reaching CEDAR_NGINX_HOST:443 (microservices JWKS, admin-tool,
+# and in-network REST gates) work directly without host hairpinning.
+unpriv_start=1024
+if [ -r /proc/sys/net/ipv4/ip_unprivileged_port_start ]; then
+  unpriv_start=$(cat /proc/sys/net/ipv4/ip_unprivileged_port_start)
+fi
+if [ "${unpriv_start}" -le 80 ] 2>/dev/null; then
+  printf 'listen               80;\n' > /etc/nginx/cedar/inc/listen-http-compat.conf
+  printf 'listen               443 ssl;\n' > /etc/nginx/cedar/inc/listen-https-compat.conf
+else
+  : > /etc/nginx/cedar/inc/listen-http-compat.conf
+  : > /etc/nginx/cedar/inc/listen-https-compat.conf
+fi
+
 exec "$@"
