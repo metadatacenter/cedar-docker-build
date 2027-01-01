@@ -8,6 +8,9 @@ import tempfile
 APPS = {'workspace':('cedar-workspace/app',4201), 'template-designer':('cedar-template-designer/app',4202),
         'openview':('cedar-openview-dist',4220), 'monitoring':('cedar-monitoring-dist',4300),
         'bridging':('cedar-bridging-dist',4340), 'content':('cedar-content-distribution',4240)}
+# The applications whose pages load the editor from node_modules, which npm leaves out of their package.
+EDITOR_APPS = ('openview', 'bridging')
+EDITOR = 'node_modules/cedar-embeddable-editor/cedar-embeddable-editor.host-fonts.js'
 
 
 def verify(image):
@@ -35,6 +38,13 @@ def verify(image):
                 assert content==body, 'Static payload bytes changed'
             missing=request('cedar-mime-missing.mjs').split('\n',1)[0]
             assert ' 404 ' in missing, 'Missing module fell back to HTML: '+missing
+            if app in EDITOR_APPS:
+                # A missing file falls back to the page's HTML with a 200, so the type is what tells.
+                headers,content=request(EDITOR).split('\n\n',1)
+                assert re.search(r'^HTTP/\S+ 200 ',headers), headers
+                assert re.search(r'^Content-Type: application/javascript(?:;[^\r\n]*)?$',headers,re.M|re.I), \
+                    'The image does not carry the editor its page loads: '+headers
+                assert 'cedar-embeddable-editor' in content, 'The editor script defines no editor'
             hashed=Path(directory)/'cedar-cache-probe-ABCD2345.js'
             hashed.write_text('window.hashed=true;')
             subprocess.run(['docker','cp',str(hashed),f'{container}:/srv/cedar/{root}/{hashed.name}'],check=True)
