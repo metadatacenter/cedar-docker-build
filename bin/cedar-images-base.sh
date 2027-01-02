@@ -84,8 +84,8 @@ export KEYCLOAK_SHA256=2668ac3b86df262d3ee1356ab90610606d2648ef7f0cce7b718d62be5
 # rebuild produces the same bytes, and it may move whenever someone wants it to. Eight images are
 # built on it — the reverse proxy and all seven frontends — and each used to restate the number.
 # renovate: datasource=docker depName=nginx
-export NGINX_VERSION=1.30.9
-export NGINX_DIGEST=sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652
+export NGINX_VERSION=1.31.11
+export NGINX_DIGEST=sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1
 
 # The OS bases, pinned to both version tags and multi-architecture manifest digests so a re-pushed
 # tag cannot silently change image bytes.
