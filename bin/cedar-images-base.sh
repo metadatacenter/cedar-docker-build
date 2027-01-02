@@ -52,7 +52,7 @@ export CEDAR_NPM_REGISTRY=https://nexus.bmir.stanford.edu/repository/npm-cedar-r
 # its semantic version so both linux/amd64 and linux/arm64 resolve reproducibly while version checks
 # continue to read clean semantic `*_VERSION` values.
 # renovate: datasource=docker depName=mongo
-export MONGO_VERSION=8.0.40
+export MONGO_VERSION=8.3.18
 # The 8.4 LTS line, deliberately rather than the 9.x innovation line the native install drifted onto:
 # an innovation release is superseded roughly quarterly, which is the opposite of a locked version.
 # renovate: datasource=docker depName=mysql
@@ -63,8 +63,8 @@ export NEO4J_VERSION=5.26.35
 # renovate: datasource=docker depName=neo4j tag=5.26.35-community
 export NEO4J_DIGEST=sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
 # renovate: datasource=docker depName=redis
-export REDIS_VERSION=7.2.17
-export REDIS_DIGEST=sha256:6a8e28edea75d4d5e9c98447447cc6c69f5ddb451f79177b10d76e877a6bdee5
+export REDIS_VERSION=7.4.12
+export REDIS_DIGEST=sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
 # renovate: datasource=docker depName=opensearchproject/opensearch
 export OPENSEARCH_VERSION=2.19.9
 export OPENSEARCH_DIGEST=sha256:a18d1ba5245830372a50c159074e35caefbd9bf8300a3183815a5b6bae181b43
@@ -108,9 +108,9 @@ export UBUNTU_DIGEST=sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2
 # building cedar-frontend-main on this version and watching its start-time gulp build complete and
 # nginx serve the result.
 # renovate: datasource=node-version depName=node
-export NODE_FRONTEND_VERSION=22.23.2
-# renovate: datasource=docker depName=node tag=22.23.2-bookworm
-export NODE_FRONTEND_BOOKWORM_DIGEST=sha256:dd5847a04b0deee391fa145f1f4c6d214196668b6bcc7988ebed67249f226844
+export NODE_FRONTEND_VERSION=22.24.0
+# renovate: datasource=docker depName=node tag=22.23.5-bookworm
+export NODE_FRONTEND_BOOKWORM_DIGEST=sha256:452a97b71465cc1dfb61eddf8e5f3b6f156bab7de21f37d25d8a61eaccc24844
 export NODE_FRONTEND_LINUX_AMD64_SHA256=d60acfe00a2932254bb0ad20e01b0d74397a0875595de719654b214f4b03f307
 export NODE_FRONTEND_LINUX_ARM64_SHA256=fff4078c5def658577f92c88db7db3bc0072924bfb93fe52c1e744a54e94abb8
 
