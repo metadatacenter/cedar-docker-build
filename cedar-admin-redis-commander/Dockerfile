@@ -5,7 +5,8 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG NODE_VERSION
-FROM node:${NODE_VERSION}-bookworm
+ARG NODE_BOOKWORM_DIGEST
+FROM node:${NODE_VERSION}-bookworm@${NODE_BOOKWORM_DIGEST}
 
 ENV REDIS_COMMANDER_VERSION=0.9.0
 

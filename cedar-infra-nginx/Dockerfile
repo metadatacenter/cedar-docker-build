@@ -11,7 +11,8 @@
 # the access and error log symlinks to stdout and stderr, and STOPSIGNAL SIGQUIT all come with the
 # official image.
 ARG NGINX_VERSION
-FROM nginx:${NGINX_VERSION}
+ARG NGINX_DIGEST
+FROM nginx:${NGINX_VERSION}@${NGINX_DIGEST}
 
 COPY scripts/docker-entrypoint.sh /
 
@@ -27,16 +28,27 @@ RUN mkdir -pv "/etc/nginx/cedar/static/errors/"
 ADD config/errors/502.json /etc/nginx/cedar/static/errors/
 
 # Set up log folder
-ENV LOGDIR /etc/nginx/log
+ENV LOGDIR=/etc/nginx/log
 RUN mkdir -pv "${LOGDIR}"
 VOLUME "${LOGDIR}"
 
 # Set up volume for certificates
 VOLUME /usr/local/etc/certificates
 
+# Run nginx as the image's own unprivileged user (uid/gid 101): vhosts listen on
+# 8080/8443, the pid file moves to /tmp because /run belongs to root, the stock
+# port-80 default.conf is removed, and the directories the entrypoint updates at
+# startup belong to nginx:nginx.
+RUN rm -f /etc/nginx/conf.d/default.conf && \
+    sed -i 's|^user .*|# user directive omitted for unprivileged master|' /etc/nginx/nginx.conf && \
+    sed -i 's|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf && \
+    chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d /etc/nginx/cedar/inc "${LOGDIR}"
+
+USER nginx:nginx
+
 WORKDIR /etc/nginx
 
-EXPOSE 80 443
+EXPOSE 8080 8443
 
 CMD ["nginx", "-g", "daemon off;"]
 

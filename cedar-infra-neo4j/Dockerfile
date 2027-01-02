@@ -3,12 +3,16 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG NEO4J_VERSION
-FROM neo4j:${NEO4J_VERSION}-community
+ARG NEO4J_DIGEST
+FROM neo4j:${NEO4J_VERSION}-community@${NEO4J_DIGEST}
 
-# No apt here. The base image is Debian bullseye, whose security suite's Release file expired on
-# 2026-09-07, and `apt-get update` treats an expired Release as fatal — it stopped every build of
-# this image. The two packages it installed, curl and netcat, had no user: the compose healthcheck
-# probes the browser port with wget, which the base image already carries.
+# Debian fixed CVE-2026-146371 in this package after the newest base image for this Neo4j version was
+# built. Only this package is upgraded. Remove the step once the pinned base carries 6.12.123-1 or
+# later, so that the build no longer depends on Debian's package servers. Nothing else here needs
+# apt: the Compose healthcheck probes the browser port with wget, which the base image carries.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends --only-upgrade linux-libc-dev && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/lib/neo4j
 

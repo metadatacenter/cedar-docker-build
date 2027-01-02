@@ -48,6 +48,24 @@ class FrontendReproducibilityTest(unittest.TestCase):
         self.assertIn("package_field", dockerfile)
         self.assertNotIn("--registry=https://registry.npmjs.org", dockerfile)
 
+    def test_every_image_whose_app_loads_cee_from_node_modules_carries_it(self):
+        # npm leaves node_modules out of a published tarball, so the application package alone
+        # cannot serve the editor its page asks for.
+        stages = []
+        for application in ("openview", "bridging"):
+            with self.subTest(application=application):
+                dockerfile = self.dockerfile(f"cedar-frontend-{application}")
+                self.assertIn(
+                    f"COPY --from={application}-runtime-assets "
+                    "/runtime-assets/node_modules/cedar-embeddable-editor \\\n"
+                    f"  /srv/cedar/cedar-{application}-dist/node_modules/cedar-embeddable-editor\n",
+                    dockerfile,
+                )
+                self.assertIn("test -s node_modules/cedar-embeddable-editor/", dockerfile)
+                stage = dockerfile[dockerfile.index("FROM node:"):dockerfile.index("FROM nginx:")]
+                stages.append(stage.replace(f"{application}-runtime-assets", "runtime-assets"))
+        self.assertEqual(stages[0], stages[1])
+
     def test_openview_local_build_selects_the_cee_release_channel_from_the_version(self):
         dockerfile = self.dockerfile("cedar-frontend-openview")
         self.assertIn("grep -q -- '-dev\\.'", dockerfile)

@@ -3,7 +3,8 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG UBUNTU_VERSION
-FROM ubuntu:${UBUNTU_VERSION}
+ARG UBUNTU_DIGEST
+FROM ubuntu:${UBUNTU_VERSION}@${UBUNTU_DIGEST}
 
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
 RUN set -eux; \
@@ -25,7 +26,7 @@ RUN set -eux; \
 	rm -rf /var/lib/apt/lists/*
 
 # grab gosu for easy step-down from root (https://github.com/tianon/gosu/releases)
-ENV GOSU_VERSION 1.12
+ENV GOSU_VERSION 1.20
 # js-yaml used to be downloaded here from a raw GitHub URL with no verification, directly below a
 # gosu download that is GPG-verified. It was also unreachable: the entrypoint loads it only to parse
 # a --config file, and run.sh starts mongod with flags. Removed rather than verified.
@@ -40,8 +41,14 @@ RUN set -ex; \
 	rm -rf /var/lib/apt/lists/*; \
 	\
 	dpkgArch="$(dpkg --print-architecture | awk -F- '{ print $NF }')"; \
+	case "$dpkgArch" in \
+		amd64) gosuSha256="b1892636c281590f34bc63c1118f058cd9de66c4ea463772e3909672d8b302ac" ;; \
+		arm64) gosuSha256="c216cb762520edb5ab0acb21cb9bc4bcc5f1544d365e8952a21514f04ea233ee" ;; \
+		*) echo "unsupported architecture for gosu: $dpkgArch"; exit 1 ;; \
+	esac; \
 	wget -O /usr/local/bin/gosu "https://github.com/tianon/gosu/releases/download/$GOSU_VERSION/gosu-$dpkgArch"; \
 	wget -O /usr/local/bin/gosu.asc "https://github.com/tianon/gosu/releases/download/$GOSU_VERSION/gosu-$dpkgArch.asc"; \
+	printf '%s  /usr/local/bin/gosu\n' "$gosuSha256" | sha256sum -c -; \
 	export GNUPGHOME="$(mktemp -d)"; \
 	gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys B42F6819007F00F88E364FD4036A9C25BF357DD4; \
 	gpg --batch --verify /usr/local/bin/gosu.asc /usr/local/bin/gosu; \

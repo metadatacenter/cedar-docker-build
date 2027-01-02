@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "description": "Structured Trivy vulnerability exception registry for CEDAR Docker images. Every exception MUST declare a CVE or GHSA id, named owner, plain justification, and ISO YYYY-MM-DD expiry date. Expired or incomplete entries fail CI and build-train publication gates.",
+    "requiredFields": [
+      "id",
+      "owner",
+      "justification",
+      "expires"
+    ]
+  },
+  "exceptions": [
+    {
+      "id": "CVE-2025-68121",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream Go 1.24.6 stdlib crypto/tls inside tianon/gosu 1.20 (latest release) in cedar-infra-mongo; gosu is a local setuid/exec entrypoint wrapper that makes no TLS or network connections.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-mongo"
+      ]
+    },
+    {
+      "id": "CVE-2025-68121",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream Go stdlib inside locked mysql:8.4.13 official image; internal-only database container awaits next rehearsed MySQL 8.4 LTS patch update.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-mysql"
+      ]
+    },
+    {
+      "id": "CVE-2026-144304",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream certifi bundle inside locked mysql:8.4.13 official image; MySQL does not make outbound HTTPS requests and awaits next rehearsed 8.4 LTS patch update.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-mysql"
+      ]
+    },
+    {
+      "id": "CVE-2025-14813",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream Bouncy Castle bundled in locked opensearchproject/opensearch:2.19.9; internal search container runs on private cedarnet with security plugin disabled.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-opensearch"
+      ]
+    },
+    {
+      "id": "CVE-2026-8763",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream Bouncy Castle bundled in locked opensearchproject/opensearch:2.19.9; internal search container runs on private cedarnet awaiting next locked OpenSearch 2.19 patch.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-opensearch"
+      ]
+    },
+    {
+      "id": "CVE-2026-111108",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream kafka-clients bundled in OpenSearch 2.19.9 distribution plugins; CEDAR does not use Kafka ingestion pipelines.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-opensearch"
+      ]
+    },
+    {
+      "id": "CVE-2026-111115",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Upstream kafka-clients bundled in OpenSearch 2.19.9 distribution plugins; CEDAR does not use Kafka ingestion pipelines.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-infra-opensearch"
+      ]
+    },
+    {
+      "id": "CVE-2019-10744",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Build-time Gulp dependency (lodash) inside legacy AngularJS cedar-template-editor image; only runs on trusted startup config files and never handles user input.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-frontend-main"
+      ]
+    },
+    {
+      "id": "CVE-2021-44906",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Build-time Gulp dependency (minimist) inside legacy AngularJS cedar-template-editor image; never exposed to untrusted input at runtime.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-frontend-main"
+      ]
+    },
+    {
+      "id": "CVE-2025-7783",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Build-time npm dependency (form-data) inside legacy AngularJS cedar-template-editor image; static assets are served by nginx without Node runtime endpoints.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-frontend-main"
+      ]
+    },
+    {
+      "id": "CVE-2026-137199",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Build-time Gulp dependency (cross-spawn) inside legacy AngularJS cedar-template-editor image; runs only deterministic startup config rendering.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-frontend-main"
+      ]
+    },
+    {
+      "id": "CVE-2026-59873",
+      "owner": "metadatacenter/cedar-platform",
+      "justification": "Bundled npm/node-tar CLI dependency inside legacy cedar-template-editor image; image serves static files via nginx and does not unpack untrusted tarballs.",
+      "expires": "2027-03-30",
+      "images": [
+        "cedar-frontend-main"
+      ]
+    }
+  ]
+}

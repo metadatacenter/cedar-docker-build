@@ -3,7 +3,8 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG REDIS_VERSION
-FROM redis:${REDIS_VERSION}
+ARG REDIS_DIGEST
+FROM redis:${REDIS_VERSION}@${REDIS_DIGEST}
 
 RUN mkdir /log && chown redis:redis /log
 VOLUME /log

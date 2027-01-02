@@ -30,13 +30,33 @@
   ],
   "customManagers": [
     {
-      "description": "The locked infrastructure server versions, declared once in the build manifest and inherited by the images as build arguments. Keyed on the '# renovate:' comment above each one.",
+      "description": "Paired base image versions and multi-architecture manifest digests declared in the build manifest, where the Docker tag matches *_VERSION directly.",
       "customType": "regex",
       "managerFilePatterns": [
         "/^bin/cedar-images-base\\.sh$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+export \\w+_VERSION=(?<currentValue>\\S+)"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nexport \\w+_VERSION=(?<currentValue>\\S+)\\nexport \\w+_DIGEST=(?<currentDigest>sha256:[0-9a-f]{64})"
+      ]
+    },
+    {
+      "description": "Suffixed or companion multi-architecture image digests (for example neo4j:*-community, node:*-bookworm, opensearch-dashboards) declared in the build manifest.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^bin/cedar-images-base\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) tag=(?<currentValue>\\S+)\\nexport \\w+_DIGEST=(?<currentDigest>sha256:[0-9a-f]{64})"
+      ]
+    },
+    {
+      "description": "Version-only declarations in the build manifest whose Docker digest is tracked separately or which are non-Docker distributions (MongoDB apt packages, Keycloak tarball, Node tarballs).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^bin/cedar-images-base\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nexport \\w+_VERSION=(?<currentValue>\\S+)\\n#"
       ]
     }
   ],
@@ -86,7 +106,7 @@
       "automerge": false
     },
     {
-      "description": "Keycloak is held at 22 by CEDAR's own code, not by the lock: keycloak-adapter-core, which the bearer-token path of every server is built on, was last published at 25.0.3. Raise the pull request anyway so the distance stays visible, but say why it cannot simply be merged.",
+      "description": "Keycloak is a locked infrastructure server whose upgrades require a rehearsed MySQL realm migration and matched event-listener build; keep updates visible behind explicit Dependency Dashboard approval.",
       "matchPackageNames": [
         "keycloak/keycloak"
       ],

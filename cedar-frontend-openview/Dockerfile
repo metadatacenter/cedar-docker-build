@@ -3,9 +3,11 @@
 # that was not given a version fails here rather than silently choosing one, which is exactly what
 # the skipped lint check objects to.
 ARG NODE_FRONTEND_VERSION
+ARG NODE_FRONTEND_BOOKWORM_DIGEST
 ARG NGINX_VERSION
+ARG NGINX_DIGEST
 
-FROM node:${NODE_FRONTEND_VERSION}-bookworm AS openview-runtime-assets
+FROM node:${NODE_FRONTEND_VERSION}-bookworm@${NODE_FRONTEND_BOOKWORM_DIGEST} AS openview-runtime-assets
 
 ARG CEDAR_OPENVIEW_CEE_NPM_VERSION
 
@@ -44,7 +46,7 @@ RUN set -eux; \
     fi; \
     test "$(node -p "require('./node_modules/cedar-embeddable-editor/package.json').version")" = "$CEDAR_OPENVIEW_CEE_NPM_VERSION"
 
-FROM nginx:${NGINX_VERSION}
+FROM nginx:${NGINX_VERSION}@${NGINX_DIGEST}
 
 COPY cedar-build-manifest.json /usr/local/share/cedar-build-manifest.json
 
@@ -61,11 +63,10 @@ ADD scripts/docker-entrypoint.sh /
 # Add nginx config
 ADD config/*.conf /etc/nginx/conf.d/
 
-# Update and install curl
-RUN \
-apt-get update && \
-apt-get install -y apt-utils && \
-apt-get install -y curl jq python3-minimal
+# Install runtime utilities without recommended extras and clear apt lists in the same layer
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl jq python3 && \
+    rm -rf /var/lib/apt/lists/*
 
 ENV CEDAR_HOME=/srv/cedar
 ENV CEDAR_FRONTEND_HOME=${CEDAR_HOME}/${PACKAGE_NAME}/
